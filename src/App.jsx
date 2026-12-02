@@ -21,6 +21,7 @@ import EnglishBulkEdit from './components/EnglishBulkEdit';
 import { scanWinePhotos, matchExisting, MAX_SCAN_PHOTOS } from './lib/labelScan';
 import { findIssues } from './lib/checks';
 import { prepareQuery, matchesQuery, searchKey, boxTokens, boxQuery } from './lib/search';
+import { adjustBoxInNote } from './lib/boxes';
 import { downloadStyledExcel } from './lib/exportExcel';
 import { MoreIcon, InOutIcon, ListIcon } from './components/icons';
 import {
@@ -549,9 +550,23 @@ export default function App({ member }) {
   };
 
   // 입고(+)/출고(-) 기록. 성공하면 true를 돌려줍니다.
-  const handleQtyChange = async (id, delta, reason = '수동 조정') => {
+  // noteChange: { prev, next } — 박스 병 수가 바뀌면 메모도 함께 바꿔요 (이력 한 줄로 남도록 DB 함수 하나로)
+  const handleQtyChange = async (id, delta, reason = '수동 조정', noteChange = null) => {
     if (!Number.isInteger(delta) || !delta) return false;
-    const { data, error } = await supabase.rpc('change_wine_quantity', { p_wine_id: id, p_delta: delta, p_reason: reason });
+    const withNote = noteChange && noteChange.next !== noteChange.prev;
+    let { data, error } = withNote
+      ? await supabase.rpc('change_wine_quantity_box', { p_wine_id: id, p_delta: delta, p_reason: reason, p_expected_note: noteChange.prev, p_note: noteChange.next })
+      : await supabase.rpc('change_wine_quantity', { p_wine_id: id, p_delta: delta, p_reason: reason });
+    // DB 함수(database/box-quantity.sql)를 아직 안 만들었으면: 수량 기록 후 메모를 따로 고쳐요
+    if (withNote && error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) {
+      ({ data, error } = await supabase.rpc('change_wine_quantity', { p_wine_id: id, p_delta: delta, p_reason: reason }));
+      if (!error) {
+        const { data: noted, error: noteErr } = await supabase.from('wines').update({ note: noteChange.next })
+          .eq('id', id).eq('note', noteChange.prev).select().maybeSingle();
+        if (noteErr || !noted) alert('수량은 기록했는데 박스 병 수 메모는 못 바꿨어요. 메모를 직접 고쳐 주세요.');
+        else data = noted;
+      }
+    }
     if (error) {
       alert(error.message || '저장하지 못했어요. 다시 시도해 주세요.');
       return false;
@@ -560,10 +575,12 @@ export default function App({ member }) {
     return true;
   };
 
-  const handleRecord = async (row, type, qty, purpose, detail) => {
+  const handleRecord = async (row, type, qty, purpose, detail, box = null) => {
     const label = type === 'out' ? '출고' : '입고';
-    const reason = [label, purpose, detail].filter(Boolean).join(' · ');
-    const ok = await handleQtyChange(row.id, type === 'out' ? -qty : qty, reason);
+    const delta = type === 'out' ? -qty : qty;
+    const reason = [label, box ? `박스 ${box}` : '', purpose, detail].filter(Boolean).join(' · ');
+    const nextNote = box ? adjustBoxInNote(row.note, box, delta) : null;
+    const ok = await handleQtyChange(row.id, delta, reason, nextNote != null ? { prev: row.note || '', next: nextNote } : null);
     if (ok) showToast(`${row.name} ${row.vintage} · ${label} ${qty}병 기록됨`);
     return ok;
   };

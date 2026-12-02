@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { X, Minus, Plus, Edit3, ExternalLink, Camera, MapPin, ZoomIn, AlertTriangle } from 'lucide-react';
 import { BottleIcon } from './icons';
 import { OUT_PURPOSES, IN_PURPOSES, rackLabel, vivinoSearchUrl } from '../lib/wine';
+import { boxesWithQty, boxTotal } from '../lib/boxes';
 
 // 와인을 고른 뒤 입고/출고를 기록하는 패널.
 // 모바일에서는 아래에서 올라오는 시트, PC에서는 오른쪽 패널로 쓰입니다.
@@ -26,11 +27,20 @@ export default function RecordPanel({
   const [detail, setDetail] = useState('');
   const [saving, setSaving] = useState(false);
   const [doneMsg, setDoneMsg] = useState('');
+  // 어느 박스에서 빼는지/넣는지 ('' = 아직 안 고름, '모름' = 박스 모름)
+  const [box, setBox] = useState('');
+  const boxes = useMemo(() => (row ? boxesWithQty(row) : []), [row]);
+  const boxSum = useMemo(() => (row ? boxTotal(row) : null), [row]);
 
   useEffect(() => {
     setQty(1);
     setDoneMsg('');
   }, [row?.id, type]);
+
+  // 박스가 하나면 자동으로 골라요
+  useEffect(() => {
+    setBox(boxes.length === 1 ? boxes[0].no : '');
+  }, [row?.id, row?.note, boxes]);
 
   useEffect(() => {
     setPurpose('');
@@ -55,17 +65,20 @@ export default function RecordPanel({
   const current = row.currentQty || 0;
   const maxOut = Math.max(0, current);
   const after = type === 'out' ? current - qty : current + qty;
-  const outBlocked = type === 'out' && qty > maxOut;
+  const pickedBox = boxes.find((b) => b.no === box) || null;
+  const boxShort = type === 'out' && pickedBox && pickedBox.qty != null && qty > pickedBox.qty;
+  const needBox = boxes.length > 1 && box === '';
+  const outBlocked = (type === 'out' && qty > maxOut) || boxShort;
   const purposes = type === 'out' ? OUT_PURPOSES : IN_PURPOSES;
   const typeLabel = type === 'out' ? '출고' : '입고';
 
   const submit = async () => {
-    if (saving || qty < 1 || outBlocked) return;
+    if (saving || qty < 1 || outBlocked || needBox) return;
     setSaving(true);
-    const ok = await onRecord(row, type, qty, purpose, detail.trim());
+    const ok = await onRecord(row, type, qty, purpose, detail.trim(), pickedBox ? pickedBox.no : null);
     setSaving(false);
     if (ok) {
-      setDoneMsg(`${row.vintage} ${typeLabel} ${qty}병을 기록했어요`);
+      setDoneMsg(`${row.vintage} ${pickedBox ? `박스 ${pickedBox.no} ` : ''}${typeLabel} ${qty}병을 기록했어요`);
       setQty(1);
       setDetail('');
     }
@@ -212,6 +225,53 @@ export default function RecordPanel({
           ))}
         </div>
 
+        {/* 박스 */}
+        {boxes.length > 0 && (
+          <>
+            <div className="flex items-center justify-between mt-4 mb-2 text-xs text-slate-400">
+              <span>{type === 'out' ? '어느 박스에서 빼나요?' : '어느 박스에 넣나요?'}</span>
+              {boxSum != null && <span className="tabular">박스 합계 {boxSum}병</span>}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {boxes.map((b) => {
+                const empty = type === 'out' && b.qty === 0;
+                return (
+                  <button
+                    key={b.no}
+                    type="button"
+                    disabled={empty}
+                    onClick={() => setBox(box === b.no && boxes.length > 1 ? '' : b.no)}
+                    aria-pressed={box === b.no}
+                    className={`min-h-[40px] px-2.5 rounded-xl border text-[12.5px] tabular flex flex-col items-center justify-center leading-tight transition disabled:opacity-35 ${
+                      box === b.no ? 'border-gold bg-gold/10 text-slate-100' : 'border-slate-750 bg-slate-900 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    <span><b className="font-semibold">박스 {b.no}</b> {b.qty != null ? `${b.qty}병` : '?병'}</span>
+                    {b.level != null && <span className="text-[10px] text-slate-500">{b.level}층</span>}
+                  </button>
+                );
+              })}
+              {boxes.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setBox(box === '모름' ? '' : '모름')}
+                  aria-pressed={box === '모름'}
+                  className={`min-h-[40px] px-2.5 rounded-xl border text-[12px] transition ${box === '모름' ? 'border-slate-400 bg-slate-800 text-slate-100' : 'border-dashed border-slate-700 text-slate-400 hover:border-slate-500'}`}
+                >
+                  박스 모름
+                </button>
+              )}
+            </div>
+            {boxSum != null && boxSum !== current && (
+              <p className="mt-1.5 text-[11.5px] text-amber-200">
+                박스 합계({boxSum}병)와 재고({current}병)가 달라요.{' '}
+                <button type="button" onClick={() => onEditNote(row)} className="underline underline-offset-2">메모에서 박스 병 수 고치기</button>
+              </p>
+            )}
+            {needBox && <p className="mt-1.5 text-[11.5px] text-slate-400">박스를 고르면 그 박스의 병 수도 같이 바뀌어요. 모르면 '박스 모름'을 눌러 주세요.</p>}
+          </>
+        )}
+
         {/* 수량 */}
         <div className="mt-4 mb-2 text-xs text-slate-400">수량</div>
         <div className="flex items-center gap-3 rounded-2xl border border-slate-750 bg-slate-900 p-2">
@@ -235,9 +295,14 @@ export default function RecordPanel({
               className="w-16 bg-transparent text-center text-2xl font-bold tabular text-slate-100 focus:outline-none"
             />
             <div className={`text-[11.5px] tabular -mt-0.5 ${outBlocked ? 'text-red-300' : 'text-slate-400'}`}>
-              {outBlocked
-                ? `현재 ${current}병이라 ${qty}병은 출고할 수 없어요`
-                : <>기록 후 {row.vintage} 재고 {current}병 → <b className="text-slate-100">{after}병</b></>}
+              {boxShort
+                ? `박스 ${pickedBox.no}에는 ${pickedBox.qty}병뿐이에요`
+                : outBlocked
+                  ? `현재 ${current}병이라 ${qty}병은 출고할 수 없어요`
+                  : <>기록 후 {row.vintage} 재고 {current}병 → <b className="text-slate-100">{after}병</b></>}
+              {!outBlocked && pickedBox && pickedBox.qty != null && !pickedBox.implied && (
+                <span className="block">박스 {pickedBox.no}: {pickedBox.qty}병 → <b className="text-slate-100">{type === 'out' ? pickedBox.qty - qty : pickedBox.qty + qty}병</b></span>
+              )}
             </div>
           </div>
           <button
@@ -284,7 +349,7 @@ export default function RecordPanel({
         <button
           type="button"
           onClick={submit}
-          disabled={saving || outBlocked}
+          disabled={saving || outBlocked || needBox}
           className={`mt-4 w-full h-12 rounded-2xl text-[15px] font-bold text-white transition disabled:opacity-50 ${
             type === 'out' ? 'bg-wine hover:bg-rose-600 shadow-lg shadow-wine/30' : 'bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-900/40'
           }`}
