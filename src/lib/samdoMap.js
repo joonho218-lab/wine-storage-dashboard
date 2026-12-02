@@ -97,3 +97,90 @@ export function photoStatus(row) {
 export function needsLocationCheck(row) {
   return /위치 확인 필요/.test(String(row.note || ''));
 }
+
+// ── 3D 맵용 장면 데이터 ──
+// 칸(spot) = 박스 하나 · 낱개 묶음 · 중앙셀러 렉의 한 열. 칸마다 그 안의 와인(entries)을 모아요.
+export const SHELF_SECTIONS_3D = ['USA1', 'USA2', 'ITALY', 'FRANCE·SPAIN', 'CHAMPAGNE'];
+const CELLAR_RACKS_3D = ['C', 'B', 'U', 'I'];
+
+function addSpot(map, key, label, entry) {
+  if (!map.has(key)) map.set(key, { key, label, entries: [] });
+  map.get(key).entries.push(entry);
+}
+
+export function buildSamdoScene(stock) {
+  const shelves = new Map(SHELF_SECTIONS_3D.map((s) => [s, new Map()])); // 구역 → 층 → Map(칸)
+  const racks = new Map(CELLAR_RACKS_3D.map((k) => [k, new Map()]));      // 렉 → 열 → [entries]
+  const front = new Map();
+  const side = new Map();
+  const unplaced = [];
+
+  stock.forEach((row) => {
+    const sec = samdoSection(row.rack);
+    if (shelves.has(sec)) {
+      const places = parseShelfPlaces(row.note, sec);
+      if (!places.length) { unplaced.push(row); return; }
+      const levels = shelves.get(sec);
+      places.forEach((p) => {
+        if (!levels.has(p.level)) levels.set(p.level, new Map());
+        const spots = levels.get(p.level);
+        const only = places.length === 1;
+        if (p.boxes.length) {
+          p.boxes.forEach((b) => addSpot(spots, `b${b.no}`, `박스 ${b.no}`, {
+            row, qty: b.qty != null ? b.qty : (only && p.boxes.length === 1 ? row.currentQty : null),
+          }));
+        } else {
+          addSpot(spots, 'loose', p.box ? '박스(번호 없음)' : '낱개', { row, qty: p.qty != null ? p.qty : (only ? row.currentQty : null) });
+        }
+      });
+      return;
+    }
+    if (sec === '중앙셀러') {
+      const places = parseCellarPlaces(row.note, sec);
+      if (!places.length) { unplaced.push(row); return; }
+      places.forEach((p) => {
+        const only = places.length === 1;
+        if (p.floor) {
+          const target = p.side ? side : front;
+          const boxes = (p.text.match(/박스\s*([\d.()·]+)/) || [])[1];
+          const list = boxes ? boxes.split('·').map((t) => t.match(/^([\d.]+)(?:\((\d+)\))?$/)).filter(Boolean) : [];
+          if (list.length) {
+            list.forEach((b) => addSpot(target, `b${b[1]}`, `박스 ${b[1]}`, {
+              row, qty: b[2] ? Number(b[2]) : (list.length === 1 ? (p.qty != null ? p.qty : (only ? row.currentQty : null)) : null),
+            }));
+          } else {
+            addSpot(target, `w${row.id}`, '낱개', { row, qty: p.qty != null ? p.qty : (only ? row.currentQty : null) });
+          }
+          return;
+        }
+        if (!racks.has(p.rack)) racks.set(p.rack, new Map());
+        const cols = racks.get(p.rack);
+        if (!cols.has(p.col)) cols.set(p.col, { key: `${p.rack}${p.col}`, label: `${p.col}열`, entries: [] });
+        cols.get(p.col).entries.push({ row, qty: p.qty != null ? p.qty : (only ? row.currentQty : null) });
+      });
+      return;
+    }
+    unplaced.push(row);
+  });
+
+  // 숫자 박스는 번호 순으로, 낱개는 맨 뒤로
+  const order = (a, b) => {
+    const na = Number(a.key.slice(1)); const nb = Number(b.key.slice(1));
+    if (a.key[0] !== 'b') return 1;
+    if (b.key[0] !== 'b') return -1;
+    return (Number.isNaN(na) || Number.isNaN(nb)) ? a.key.localeCompare(b.key) : na - nb;
+  };
+  return {
+    shelves: [...shelves.entries()].map(([section, levels]) => ({
+      section,
+      levels: [...levels.entries()].sort((a, b) => a[0] - b[0]).map(([level, spots]) => ({ level, spots: [...spots.values()].sort(order) })),
+    })),
+    racks: [...racks.entries()].map(([rack, cols]) => ({
+      rack,
+      cols: [...cols.entries()].sort((a, b) => a[0] - b[0]).map(([col, spot]) => ({ col, spot })),
+    })),
+    front: [...front.values()].sort(order),
+    side: [...side.values()].sort(order),
+    unplaced,
+  };
+}

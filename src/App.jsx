@@ -20,7 +20,7 @@ import BulkAdd from './components/BulkAdd';
 import EnglishBulkEdit from './components/EnglishBulkEdit';
 import { scanWinePhotos, matchExisting, MAX_SCAN_PHOTOS } from './lib/labelScan';
 import { findIssues } from './lib/checks';
-import { prepareQuery, matchesQuery, searchKey } from './lib/search';
+import { prepareQuery, matchesQuery, searchKey, boxTokens, boxQuery } from './lib/search';
 import { downloadStyledExcel } from './lib/exportExcel';
 import { MoreIcon, InOutIcon, ListIcon } from './components/icons';
 import {
@@ -1328,7 +1328,7 @@ export default function App({ member }) {
     const m = new Map();
     stockData.forEach(item => {
       const fields = [item.name, item.englishName, String(item.vintage ?? ''), item.note, item.rack];
-      m.set(item.id, { fields, keys: fields.map(searchKey) });
+      m.set(item.id, { fields, keys: fields.map(searchKey), boxes: boxTokens(item.note) });
     });
     return m;
   }, [stockData]);
@@ -1342,11 +1342,16 @@ export default function App({ member }) {
 
   const filteredData = useMemo(() => {
     const query = prepareQuery(searchTerm);
+    // 박스 번호 검색: 비고의 박스 번호와 정확히 같은 것만 (31을 찾을 때 314가 나오지 않게)
+    const bq = boxQuery(searchTerm);
     const from = vintageFrom === '' ? null : Number(vintageFrom);
     const to = vintageTo === '' ? null : Number(vintageTo);
     return floorStock.filter(item => {
       const idx = searchIndex.get(item.id);
-      const matchSearch = !query || (idx ? matchesQuery(query, idx.fields, idx.keys) : true);
+      const matchSearch = !query || (bq
+        ? ((idx?.boxes || []).includes(bq.token) ||
+           (!bq.strict && [item.name, item.englishName].some(f => String(f || '').toLowerCase().includes(bq.raw))))
+        : (idx ? matchesQuery(query, idx.fields, idx.keys) : true));
       const matchRack = rackMatches(item.rack, selectedRack);
       const matchCountry = selectedCountry === '전체' || item.country === selectedCountry;
       let matchVintage = true;
@@ -1365,6 +1370,11 @@ export default function App({ member }) {
     });
   }, [floorStock, searchIndex, searchTerm, selectedRack, selectedCountry, vintageFrom, vintageTo, statusFilter, checkIds, photoFilter, photoGroupKeys]);
 
+  // 검색 중일 때 걸린 와인 (삼도빌딩 랙 맵 · 3D 맵에서 위치를 보여 줘요)
+  const searchMatchIds = useMemo(
+    () => (searchTerm.trim() ? new Set(filteredData.map(r => r.id)) : null),
+    [searchTerm, filteredData],
+  );
   const allGroups = useMemo(() => buildGroups(floorStock), [floorStock]);
   const groups = useMemo(() => sortGroups(buildGroups(filteredData), sortBy), [filteredData, sortBy]);
   const photoCounts = useMemo(() => {
@@ -1642,7 +1652,7 @@ export default function App({ member }) {
                 type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="와인명(한글/영문) · 빈티지 · 메모 · 위치 검색"
+                placeholder="와인명(한글/영문) · 빈티지 · 메모 · 박스 번호 검색"
                 className="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
               />
               <kbd className="text-[11px] text-slate-400 border border-slate-700 rounded px-1.5 leading-[18px] font-sans">/</kbd>
@@ -1773,6 +1783,7 @@ export default function App({ member }) {
               onSelect={(r) => { setSelectedRack(r); if (r !== '전체') scrollToId('wine-list'); }}
               onOpenRow={openRow}
               onBulkPhotos={() => setShowPhotoBulk(true)}
+              matchIds={searchMatchIds}
             />
           )}
 
@@ -1783,7 +1794,7 @@ export default function App({ member }) {
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="와인명 · 빈티지 · 메모 검색"
+              placeholder="와인명 · 빈티지 · 박스 번호 검색"
               className="flex-1 bg-transparent text-[15px] text-slate-100 placeholder-slate-500 focus:outline-none"
             />
           </label>

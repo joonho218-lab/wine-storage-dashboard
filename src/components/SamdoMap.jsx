@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import Samdo3D from './Samdo3D';
 import {
   SAMDO_UNSORTED, samdoSection, parseShelfPlaces, parseCellarPlaces,
   photoStatus, photoNumbers, needsLocationCheck, sumPlaced,
@@ -78,8 +79,11 @@ function SectionHead({ title, rows, rack, selectedRack, onSelect }) {
   );
 }
 
-export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onBulkPhotos }) {
+export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onBulkPhotos, matchIds = null }) {
   const [onlyNoPhoto, setOnlyNoPhoto] = useState(false);
+  // 보기 방식: 평면(구역별 칸) / 3D
+  const [view, setView] = useState(() => { try { return localStorage.getItem('samdo.view') === '3d' ? '3d' : 'flat'; } catch { return 'flat'; } });
+  const changeView = (v) => { setView(v); try { localStorage.setItem('samdo.view', v); } catch { /* 저장 못 해도 괜찮아요 */ } };
   // 휴대폰에서는 접어 두고, 구역 버튼을 눌러 펼쳐요
   const [openSet, setOpenSet] = useState(() => new Set(
     typeof window !== 'undefined' && window.innerWidth < 1024 ? [] : SECTIONS,
@@ -100,7 +104,8 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
     return m;
   }, [stock]);
 
-  const dim = (row) => onlyNoPhoto && photoStatus(row) === 'registered';
+  // 흐리게: '사진 없는 와인만 진하게'를 켰을 때 사진 있는 와인 · 검색 중일 때 검색에 안 걸린 와인
+  const dim = (row) => (onlyNoPhoto && photoStatus(row) === 'registered') || (matchIds != null && !matchIds.has(row.id));
   const rackOf = (s) => (s === SAMDO_UNSORTED ? '삼도빌딩' : `삼도빌딩 ${s}`);
 
   // USA1·USA2 선반: 층별로 와인을 모아요 (한 와인이 여러 층에 걸치면 층마다 보여요)
@@ -227,6 +232,10 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
     <section id="rack-map" className="bg-slate-900 border border-slate-750 rounded-2xl p-3 lg:p-4 scroll-mt-20 min-w-0 overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2.5">
         <h2 className="text-[13px] lg:text-sm font-semibold text-slate-100">삼도빌딩 랙 맵</h2>
+        <div className="inline-flex rounded-lg border border-slate-700 p-0.5 text-[11px]" role="group" aria-label="랙 맵 보기 방식">
+          <button type="button" onClick={() => changeView('flat')} aria-pressed={view === 'flat'} className={`px-2 py-0.5 rounded-md ${view === 'flat' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>평면</button>
+          <button type="button" onClick={() => changeView('3d')} aria-pressed={view === '3d'} className={`px-2 py-0.5 rounded-md ${view === '3d' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>3D</button>
+        </div>
         <span className="flex items-center gap-2.5 text-[11px] text-slate-400">
           {['registered', 'taken', 'none'].map((k) => (
             <span key={k} className="flex items-center gap-1"><PhotoDot status={k} />{DOT_LABEL[k]}</span>
@@ -246,6 +255,10 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
         )}
       </div>
 
+      {view === '3d' ? (
+        <Samdo3D stock={stock} matchIds={matchIds} onOpenRow={onOpenRow} />
+      ) : (
+        <>
       {/* 구역 요약 · 누르면 펼치기/접기 */}
       <div className="grid grid-cols-3 lg:grid-cols-6 gap-1.5 mb-2.5">
         {SECTIONS.map((k) => {
@@ -304,6 +317,8 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
             {unsorted.map((r) => <WineChip key={r.id} row={r} dim={dim(r)} onOpen={onOpenRow} />)}
           </div>
         </div>
+      )}
+        </>
       )}
     </section>
   );
