@@ -1781,6 +1781,9 @@ export default function App({ member }) {
               specialRacks={specialRacks}
               selectedRack={selectedRack}
               onSelect={(r) => setSelectedRack(r)}
+              stock={floorStock}
+              matchIds={searchMatchIds}
+              onOpenRow={openRow}
             />
           )}
 
