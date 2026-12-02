@@ -149,17 +149,28 @@ export function vivinoSearchUrl(item) {
 //  · 나머지는 모두 2층 와인창고
 export const FLOOR4_RACK = '4층 셀러';
 export const SAMDO_RACK = '삼도빌딩';
+// 삼도빌딩 정리표에 없거나 위치가 비어 있던 와인 (재고가 없을 수 있어 따로 모아 둬요)
+export const SAMDO_OUT_RACK = '삼도빌딩 재고없음';
 export const FLOORS = [
   { id: '2F', label: '2층 와인창고', short: '2층 창고', rack: '1번랙' },
   { id: '4F', label: '4층 식당 셀러', short: '4층 식당', rack: FLOOR4_RACK },
   { id: 'SD', label: '삼도빌딩', short: '삼도빌딩', rack: SAMDO_RACK },
+  { id: 'SDX', label: '삼도빌딩 재고없음', short: '삼도 재고없음', rack: SAMDO_OUT_RACK },
 ];
 export const FLOOR_IDS = FLOORS.map((f) => f.id);
 export function floorOf(rack) {
   const r = String(rack || '').trim();
   if (r.startsWith('4층')) return '4F';
+  if (r === SAMDO_OUT_RACK) return 'SDX';
   if (r === SAMDO_RACK || r.startsWith(`${SAMDO_RACK} `)) return 'SD';
   return '2F';
+}
+// 같은 건물(삼도빌딩 · 삼도빌딩 재고없음)끼리는 엑셀 올리기로 와인을 옮길 수 있어요
+export function siteOf(id) {
+  return id === 'SDX' ? 'SD' : id;
+}
+export function sameSite(a, b) {
+  return siteOf(a) === siteOf(b);
 }
 export function floorLabel(id) {
   return (FLOORS.find((f) => f.id === id) || FLOORS[0]).label;

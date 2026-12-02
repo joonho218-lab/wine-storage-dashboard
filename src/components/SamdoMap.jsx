@@ -4,7 +4,8 @@ import {
   photoStatus, photoNumbers, needsLocationCheck, sumPlaced,
 } from '../lib/samdoMap';
 
-// 삼도빌딩 랙 맵: USA1·USA2는 선반(1층=맨 위), 중앙셀러는 렉·열, 정리 전 와인은 따로 모아요.
+// 삼도빌딩 랙 맵: USA1·USA2·ITALY·FRANCE·SPAIN·CHAMPAGNE는 선반(층·박스), 중앙셀러는 렉·열·바닥.
+// 구역이 정해지지 않은 와인은 따로 모아요.
 // 칩의 점 색 = 사진 유무 (초록: 대시보드에 사진 있음 · 노랑: 현장 사진 번호만 있음 · 회색: 없음)
 
 const DOT = {
@@ -15,6 +16,10 @@ const DOT = {
 const DOT_LABEL = { registered: '사진 있음', taken: '현장 사진만', none: '사진 없음' };
 const SHELF_LEVELS = [1, 2, 3, 4];
 const CELLAR_RACKS = ['C', 'B', 'U', 'I'];
+// 선반 구역 (층·박스로 적어요). USA1·USA2는 1층이 맨 위예요.
+const SHELF_SECTIONS = ['USA1', 'USA2', 'ITALY', 'FRANCE·SPAIN', 'CHAMPAGNE'];
+const TOP_FIRST = ['USA1', 'USA2'];
+const SECTIONS = ['USA1', 'USA2', '중앙셀러', 'ITALY', 'FRANCE·SPAIN', 'CHAMPAGNE'];
 
 function PhotoDot({ status }) {
   return <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${DOT[status]}`} aria-label={DOT_LABEL[status]} />;
@@ -77,7 +82,7 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
   const [onlyNoPhoto, setOnlyNoPhoto] = useState(false);
   // 휴대폰에서는 접어 두고, 구역 버튼을 눌러 펼쳐요
   const [openSet, setOpenSet] = useState(() => new Set(
-    typeof window !== 'undefined' && window.innerWidth < 1024 ? [] : ['USA1', 'USA2', '중앙셀러'],
+    typeof window !== 'undefined' && window.innerWidth < 1024 ? [] : SECTIONS,
   ));
   const toggleOpen = (k) => setOpenSet((prev) => {
     const next = new Set(prev);
@@ -136,7 +141,7 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
             </div>
           )}
         </div>
-        <p className="mt-1.5 text-[10px] text-slate-500">1층이 맨 위예요.</p>
+        <p className="mt-1.5 text-[10px] text-slate-500">{TOP_FIRST.includes(section) ? '1층이 맨 위예요.' : '층은 정리표에 적힌 그대로예요.'}</p>
       </div>
     );
   };
@@ -146,13 +151,14 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
     const section = '중앙셀러';
     const rows = bySection.get(section) || [];
     const racks = new Map(CELLAR_RACKS.map((k) => [k, new Map()]));
-    const floor = [];
+    const front = [];
+    const side = [];
     const unknown = [];
     rows.forEach((r) => {
       const places = parseCellarPlaces(r.note, section);
       if (!places.length) { unknown.push(r); return; }
       places.forEach((p) => {
-        if (p.floor) { floor.push(r); return; }
+        if (p.floor) { (p.side ? side : front).push({ row: r, qty: p.qty, extra: p.text, split: places.length > 1 }); return; }
         if (!racks.has(p.rack)) racks.set(p.rack, new Map());
         const cols = racks.get(p.rack);
         if (!cols.has(p.col)) cols.set(p.col, []);
@@ -188,15 +194,22 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
             );
           })}
         </div>
-        {(floor.length > 0 || unknown.length > 0) && (
-          <div className="mt-2 rounded-lg border border-slate-800 p-2 min-w-0">
+        {[['앞 바닥', front], ['옆 바닥', side]].map(([label, items]) => items.length > 0 && (
+          <div key={label} className="mt-2 rounded-lg border border-slate-800 p-2 min-w-0">
             <div className="flex items-baseline gap-2 mb-1.5">
-              <span className="text-[12px] font-semibold text-slate-200">앞 바닥</span>
-              <span className="text-[10.5px] text-slate-500 tabular">{floor.reduce((s, r) => s + (r.currentQty || 0), 0)}병</span>
+              <span className="text-[12px] font-semibold text-slate-200">{label}</span>
+              <span className="text-[10.5px] text-slate-500 tabular">{sumPlaced(items)}병</span>
             </div>
             <div className="flex flex-wrap gap-1">
-              {floor.map((r) => <WineChip key={r.id} row={r} dim={dim(r)} onOpen={onOpenRow} />)}
-              {unknown.map((r) => <WineChip key={r.id} row={r} extra="위치 메모 없음" dim={dim(r)} onOpen={onOpenRow} />)}
+              {items.map(({ row: r, qty, extra, split }) => <WineChip key={`${r.id}-${label}`} row={r} qty={qty} split={split} extra={extra} dim={dim(r)} onOpen={onOpenRow} />)}
+            </div>
+          </div>
+        ))}
+        {unknown.length > 0 && (
+          <div className="mt-2 rounded-lg border border-slate-800 p-2 min-w-0">
+            <div className="text-[12px] font-semibold text-slate-200 mb-1.5">위치 메모 없음</div>
+            <div className="flex flex-wrap gap-1">
+              {unknown.map((r) => <WineChip key={r.id} row={r} dim={dim(r)} onOpen={onOpenRow} />)}
             </div>
           </div>
         )}
@@ -207,7 +220,8 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
   // 아직 정리하지 않은 구역 (보관위치가 '삼도빌딩'만인 와인) 과 그 밖의 새 구역
   const unsorted = bySection.get(SAMDO_UNSORTED) || [];
   const unsortedCheck = unsorted.filter(needsLocationCheck);
-  const otherSections = [...bySection.keys()].filter((s) => !['USA1', 'USA2', '중앙셀러', SAMDO_UNSORTED].includes(s));
+  const otherSections = [...bySection.keys()].filter((s) => ![...SECTIONS, SAMDO_UNSORTED].includes(s));
+  const openShelves = SHELF_SECTIONS.filter((k) => openSet.has(k));
 
   return (
     <section id="rack-map" className="bg-slate-900 border border-slate-750 rounded-2xl p-3 lg:p-4 scroll-mt-20 min-w-0 overflow-hidden">
@@ -233,8 +247,8 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
       </div>
 
       {/* 구역 요약 · 누르면 펼치기/접기 */}
-      <div className="grid grid-cols-3 gap-1.5 mb-2.5">
-        {['USA1', 'USA2', '중앙셀러'].map((k) => {
+      <div className="grid grid-cols-3 lg:grid-cols-6 gap-1.5 mb-2.5">
+        {SECTIONS.map((k) => {
           const rows = bySection.get(k) || [];
           const open = openSet.has(k);
           const counts = { registered: 0, taken: 0, none: 0 };
@@ -248,8 +262,8 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
               className={`rounded-xl border px-2.5 py-2 text-left transition ${open ? 'border-wine/60 bg-wine/10' : 'border-slate-750 bg-slate-950/50 hover:border-slate-600'}`}
             >
               <span className="flex items-center justify-between gap-1">
-                <span className="text-[12.5px] font-semibold text-slate-100">{k}</span>
-                <span className="text-[10.5px] text-slate-400">{open ? '접기' : '펼치기'}</span>
+                <span className="text-[12.5px] font-semibold text-slate-100 truncate">{k}</span>
+                <span className="hidden sm:inline text-[10.5px] text-slate-400 shrink-0">{open ? '접기' : '펼치기'}</span>
               </span>
               <span className="block text-[11px] text-slate-400 tabular">{rows.length}종 · {rows.reduce((t, r) => t + (r.currentQty || 0), 0)}병</span>
               <span className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-slate-400 tabular">
@@ -260,13 +274,12 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
         })}
       </div>
 
-      {(openSet.has('USA1') || openSet.has('USA2')) && (
-        <div className={`grid gap-2.5 min-w-0 ${openSet.has('USA1') && openSet.has('USA2') ? 'lg:grid-cols-2' : ''}`}>
-          {openSet.has('USA1') && shelf('USA1')}
-          {openSet.has('USA2') && shelf('USA2')}
+      {openSet.has('중앙셀러') && <div className="mb-2.5">{cellar()}</div>}
+      {openShelves.length > 0 && (
+        <div className={`grid gap-2.5 min-w-0 ${openShelves.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+          {openShelves.map((k) => shelf(k))}
         </div>
       )}
-      {openSet.has('중앙셀러') && <div className="mt-2.5">{cellar()}</div>}
 
       {otherSections.map((s) => {
         const rows = bySection.get(s);
@@ -282,13 +295,14 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
 
       {unsorted.length > 0 && (
         <div className="mt-2.5 rounded-xl border border-dashed border-slate-700 p-2.5">
-          <SectionHead title="아직 정리 전 (ITALY·FRANCE·CHAMPAGNE·SPAIN 등)" rows={unsorted} rack="삼도빌딩" selectedRack={selectedRack} onSelect={onSelect} />
-          <p className="text-[11px] text-slate-400 leading-relaxed">
-            구역별 정리표가 오면 위처럼 칸에 들어가요.
-            {unsortedCheck.length > 0 && (
-              <> 이 중 <b className="text-amber-200 tabular">{unsortedCheck.length}종 · {unsortedCheck.reduce((s, r) => s + (r.currentQty || 0), 0)}병</b>은 USA·중앙셀러 정리표에 없던 와인이라 위치 확인이 필요해요.</>
-            )}
+          <SectionHead title="구역 미지정" rows={unsorted} rack="삼도빌딩" selectedRack={selectedRack} onSelect={onSelect} />
+          <p className="text-[11px] text-slate-400 leading-relaxed mb-1.5">
+            보관위치가 '삼도빌딩'으로만 되어 있는 와인이에요. 와인을 열어 구역을 골라 주세요.
+            {unsortedCheck.length > 0 && <> 이 중 <b className="text-amber-200 tabular">{unsortedCheck.length}종</b>은 위치 확인이 필요해요.</>}
           </p>
+          <div className="flex flex-wrap gap-1">
+            {unsorted.map((r) => <WineChip key={r.id} row={r} dim={dim(r)} onOpen={onOpenRow} />)}
+          </div>
         </div>
       )}
     </section>

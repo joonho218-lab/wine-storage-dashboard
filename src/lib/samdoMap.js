@@ -51,15 +51,21 @@ export function parseShelfPlaces(note, section) {
   return out;
 }
 
-// 중앙셀러 렉·열: "C렉 2열 2병" → { rack: 'C', col: 2, qty: 2 } / 앞 바닥은 { floor: true }
+// 중앙셀러 렉·열: "C렉 2열 2병" → { rack: 'C', col: 2, qty: 2 }
+// 바닥: "앞 바닥" → { floor: true, side: false } / "옆 바닥 박스 122" · "옆 바닥 6병" → { floor: true, side: true, qty, text }
 export function parseCellarPlaces(note, section = '중앙셀러') {
   const text = placeText(note, section);
   if (!text) return [];
   const out = [];
   text.split(/,\s*/).forEach((seg) => {
     const m = seg.match(/^([A-Z])렉\s*(\d+)열(?:\s*(\d+)병)?/);
-    if (m) out.push({ rack: m[1], col: Number(m[2]), qty: m[3] ? Number(m[3]) : null });
-    else if (seg.includes('바닥')) out.push({ floor: true, qty: null });
+    if (m) { out.push({ rack: m[1], col: Number(m[2]), qty: m[3] ? Number(m[3]) : null }); return; }
+    if (!seg.includes('바닥')) return;
+    const bottles = seg.match(/(\d+)병/);
+    const counts = (seg.match(/\((\d+)\)/g) || []).map((x) => Number(x.slice(1, -1)));
+    const qty = bottles ? Number(bottles[1]) : counts.length ? counts.reduce((a, c) => a + c, 0) : null;
+    const rest = seg.replace(/^.*?바닥\s*/, '').replace(/\s*\d+병\s*$/, '').trim();
+    out.push({ floor: true, side: seg.includes('옆'), qty, text: rest });
   });
   return out;
 }

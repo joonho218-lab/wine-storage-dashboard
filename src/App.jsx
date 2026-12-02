@@ -26,7 +26,7 @@ import { MoreIcon, InOutIcon, ListIcon } from './components/icons';
 import {
   WALL_RACKS, CENTER_RACKS, rackMatches, rackLabel, vintageNumber,
   buildGroups, sortGroups, groupKeyOf,
-  FLOORS, FLOOR_IDS, FLOOR4_RACK, SAMDO_RACK, floorOf, floorLabel, floorRack,
+  FLOORS, FLOOR_IDS, FLOOR4_RACK, SAMDO_RACK, SAMDO_OUT_RACK, floorOf, floorLabel, floorRack, sameSite,
 } from './lib/wine';
 
 function useMediaQuery(query) {
@@ -48,10 +48,11 @@ const COMMON_RACKS = [
 ];
 // 4층 탭에서는 4층 셀러를 맨 앞에 보여줘요
 // 2층 밖 장소 탭에서는 그 장소 위치를 맨 앞에 보여줘요
-// 삼도빌딩은 구역(USA1·USA2·중앙셀러)도 고를 수 있게
-const SAMDO_RACKS = [SAMDO_RACK, `${SAMDO_RACK} USA1`, `${SAMDO_RACK} USA2`, `${SAMDO_RACK} 중앙셀러`];
+// 삼도빌딩은 구역(USA1·USA2·중앙셀러·ITALY·FRANCE·SPAIN·CHAMPAGNE)도 고를 수 있게
+const SAMDO_RACKS = [SAMDO_RACK, ...['USA1', 'USA2', '중앙셀러', 'ITALY', 'FRANCE·SPAIN', 'CHAMPAGNE'].map(s => `${SAMDO_RACK} ${s}`)];
 const racksFor = (floor) => floor === '2F' ? COMMON_RACKS
-  : floor === 'SD' ? [...SAMDO_RACKS, ...COMMON_RACKS.filter(r => !SAMDO_RACKS.includes(r))]
+  : floor === 'SD' ? [...SAMDO_RACKS, SAMDO_OUT_RACK, ...COMMON_RACKS.filter(r => !SAMDO_RACKS.includes(r))]
+  : floor === 'SDX' ? [SAMDO_OUT_RACK, ...SAMDO_RACKS, ...COMMON_RACKS.filter(r => !SAMDO_RACKS.includes(r))]
   : [floorRack(floor), ...COMMON_RACKS.filter(r => r !== floorRack(floor))];
 
 const MASTER_WINE_DICTIONARY = {
@@ -383,6 +384,7 @@ export default function App({ member }) {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRack, setSelectedRack] = useState('전체');
+  const [photoFilter, setPhotoFilter] = useState('전체'); // 전체 · 있음 · 없음 (같은 와인 묶음 기준)
   const [selectedCountry, setSelectedCountry] = useState('전체');
   const [vintageFrom, setVintageFrom] = useState('');
   const [vintageTo, setVintageTo] = useState('');
@@ -992,7 +994,8 @@ export default function App({ member }) {
             englishName: r[colEnglish] ? String(r[colEnglish]).trim() : null
           }))
           // 4층 탭에서 올린 엑셀은 위치가 비어 있거나 2층 랙이어도 4층 셀러로 넣어요
-          .map((x) => (floor !== '2F' && floorOf(x.rack) !== floor ? { ...x, rack: floorRack(floor) } : x));
+          // (삼도빌딩 ↔ 삼도빌딩 재고없음은 같은 건물이라 그대로 둬서 옮길 수 있어요)
+          .map((x) => (floor !== '2F' && !sameSite(floorOf(x.rack), floor) ? { ...x, rack: floorRack(floor) } : x));
 
         if (excelRows.length === 0) {
           alert('유효한 와인 행을 찾지 못했습니다. 엑셀 파일 형식을 확인해 주세요.');
@@ -1004,8 +1007,10 @@ export default function App({ member }) {
         // (목록이 비어 있을 때 올리면 모든 와인이 새로 추가돼 중복이 생기던 문제 방지)
         const { data: freshDb, error: freshErr } = await supabase.from('wines').select('*');
         // 지금 보고 있는 층의 와인끼리만 맞춰요 (다른 층 와인은 지우거나 바꾸지 않아요)
-        const baseRows = (!freshErr && Array.isArray(freshDb) ? freshDb.map(r => mapFromDb(r)) : stockData)
-          .filter(w => floorOf(w.rack) === floor);
+        const allRows = (!freshErr && Array.isArray(freshDb) ? freshDb.map(r => mapFromDb(r)) : stockData);
+        const baseRows = allRows.filter(w => floorOf(w.rack) === floor);
+        // 짝 찾기는 같은 건물 안에서 (삼도빌딩 탭에서 재고없음 와인을 다시 찾았을 때 옮겨지게). 지우기 후보는 지금 탭만.
+        const matchPool = allRows.filter(w => sameSite(floorOf(w.rack), floor));
 
         const matchedWebIds = new Set();
         const excelWithMatch = [];
@@ -1017,7 +1022,7 @@ export default function App({ member }) {
         })[0];
 
         excelRows.forEach((excelItem) => {
-          const exactMatch = pickBest(baseRows.filter(
+          const exactMatch = pickBest(matchPool.filter(
             w => !matchedWebIds.has(w.id) &&
                  w.name === excelItem.name &&
                  w.vintage === excelItem.vintage &&
@@ -1033,7 +1038,7 @@ export default function App({ member }) {
 
         excelWithMatch.forEach((item) => {
           if (!item.match) {
-            const looseMatch = pickBest(baseRows.filter(
+            const looseMatch = pickBest(matchPool.filter(
               w => !matchedWebIds.has(w.id) &&
                    w.name === item.excelItem.name &&
                    w.vintage === item.excelItem.vintage
@@ -1188,10 +1193,11 @@ export default function App({ member }) {
       }
 
       const mergedFloor = floor;
+      const mergedIds = new Set(safeMergedList.map(r => String(r.id)));
       setStockData(prev => [
         ...safeMergedList.map(r => mapFromDb(r)),
         ...keepRows,
-        ...prev.filter(r => floorOf(r.rack) !== mergedFloor),
+        ...prev.filter(r => floorOf(r.rack) !== mergedFloor && !mergedIds.has(String(r.id))),
       ]);
       setDiffModalData(null);
       alert(successMessage);
@@ -1327,6 +1333,13 @@ export default function App({ member }) {
     return m;
   }, [stockData]);
 
+  // 사진이 있는 와인 묶음(영문명 기준). 빈티지 중 하나라도 사진이 있으면 '있음'
+  const photoGroupKeys = useMemo(() => {
+    const set = new Set();
+    floorStock.forEach(item => { if (item.customImage) set.add(groupKeyOf(item)); });
+    return set;
+  }, [floorStock]);
+
   const filteredData = useMemo(() => {
     const query = prepareQuery(searchTerm);
     const from = vintageFrom === '' ? null : Number(vintageFrom);
@@ -1346,12 +1359,27 @@ export default function App({ member }) {
         statusFilter === '재고있음' ? item.currentQty > 0 :
         statusFilter === '품절' ? item.currentQty === 0 :
         checkIds.has(item.id);
-      return matchSearch && matchRack && matchCountry && matchVintage && matchStatus;
+      const hasPhoto = photoGroupKeys.has(groupKeyOf(item));
+      const matchPhoto = photoFilter === '전체' || (photoFilter === '있음' ? hasPhoto : !hasPhoto);
+      return matchSearch && matchRack && matchCountry && matchVintage && matchStatus && matchPhoto;
     });
-  }, [floorStock, searchIndex, searchTerm, selectedRack, selectedCountry, vintageFrom, vintageTo, statusFilter, checkIds]);
+  }, [floorStock, searchIndex, searchTerm, selectedRack, selectedCountry, vintageFrom, vintageTo, statusFilter, checkIds, photoFilter, photoGroupKeys]);
 
   const allGroups = useMemo(() => buildGroups(floorStock), [floorStock]);
   const groups = useMemo(() => sortGroups(buildGroups(filteredData), sortBy), [filteredData, sortBy]);
+  const photoCounts = useMemo(() => {
+    const withPhoto = allGroups.filter(g => g.image).length;
+    return { 있음: withPhoto, 없음: allGroups.length - withPhoto };
+  }, [allGroups]);
+  // 랙별 '사진 없는 와인' 수 (2층 랙 맵의 사진 보기)
+  const rackNoPhotoMap = useMemo(() => {
+    const map = {};
+    floorStock.forEach(item => {
+      if (photoGroupKeys.has(groupKeyOf(item))) return;
+      (map[item.rack] = map[item.rack] || new Set()).add(groupKeyOf(item));
+    });
+    return Object.fromEntries(Object.entries(map).map(([r, s]) => [r, s.size]));
+  }, [floorStock, photoGroupKeys]);
   const filteredBottles = useMemo(() => filteredData.reduce((s, r) => s + (r.currentQty || 0), 0), [filteredData]);
   const errorRows = useMemo(() => openIssues.filter(i => i.kind === 'negative').map(i => i.rows[0]), [openIssues]);
 
@@ -1374,6 +1402,7 @@ export default function App({ member }) {
     setVintageFrom('');
     setVintageTo('');
     setStatusFilter('전체');
+    setPhotoFilter('전체');
     window.scrollTo({ top: 0 });
   };
 
@@ -1413,7 +1442,7 @@ export default function App({ member }) {
   const closeWine = () => setSelection(null);
   const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-  const anyFilter = searchTerm.trim() !== '' || selectedRack !== '전체' || selectedCountry !== '전체' || vintageFrom !== '' || vintageTo !== '' || statusFilter !== '전체';
+  const anyFilter = searchTerm.trim() !== '' || selectedRack !== '전체' || selectedCountry !== '전체' || vintageFrom !== '' || vintageTo !== '' || statusFilter !== '전체' || photoFilter !== '전체';
   const clearFilters = () => {
     setSearchTerm('');
     setSelectedRack('전체');
@@ -1421,6 +1450,7 @@ export default function App({ member }) {
     setVintageFrom('');
     setVintageTo('');
     setStatusFilter('전체');
+    setPhotoFilter('전체');
   };
   const toggleStatus = (value) => {
     setStatusFilter(prev => (prev === value ? '전체' : value));
@@ -1585,7 +1615,7 @@ export default function App({ member }) {
           >
             <MoreIcon />
           </button>
-          <div className="basis-full grid grid-cols-3 gap-1 p-1 mt-1 rounded-xl bg-slate-900 border border-slate-750" role="tablist" aria-label="보관 장소">
+          <div className="basis-full grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 mt-1 rounded-xl bg-slate-900 border border-slate-750" role="tablist" aria-label="보관 장소">
             {FLOORS.map(f => (
               <button
                 key={f.id}
@@ -1719,6 +1749,8 @@ export default function App({ member }) {
           {floor === '2F' && (
             <RackMap
               rackCountMap={rackCountMap}
+              rackNoPhotoMap={rackNoPhotoMap}
+              photoCounts={photoCounts}
               specialRacks={specialRacks}
               selectedRack={selectedRack}
               onSelect={(r) => setSelectedRack(r)}
@@ -1726,6 +1758,14 @@ export default function App({ member }) {
           )}
 
           {/* 삼도빌딩 랙 맵: 구역·층·박스와 사진 유무 */}
+          {/* 삼도빌딩 재고없음: 정리표에 없거나 위치가 비어 있던 와인 */}
+          {floor === 'SDX' && (
+            <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 px-3.5 py-2.5 text-[12.5px] lg:text-[13px] text-amber-100 leading-relaxed">
+              삼도빌딩 정리표에 없거나 위치가 비어 있던 와인이에요. 재고가 없을 수 있어 따로 모아 뒀어요.
+              <span className="block text-amber-200/80 text-[11.5px] mt-0.5">현장에서 찾으면 와인을 열어 보관위치를 삼도빌딩 구역으로 바꾸고, 없으면 그대로 두거나 지워 주세요.</span>
+            </div>
+          )}
+
           {floor === 'SD' && floorStock.length > 0 && (
             <SamdoMap
               stock={floorStock}
@@ -1760,6 +1800,9 @@ export default function App({ member }) {
               onVintageTo={setVintageTo}
               statusFilter={statusFilter}
               onStatus={setStatusFilter}
+              photoFilter={photoFilter}
+              onPhoto={setPhotoFilter}
+              photoCounts={photoCounts}
               sortBy={sortBy}
               onSort={setSortBy}
               selectedRack={selectedRack}
