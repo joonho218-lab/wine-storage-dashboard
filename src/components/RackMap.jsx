@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { WALL_RACKS, CENTER_RACKS, CENTER_GROUP, heatColor, rackLabel } from '../lib/wine';
+import Warehouse3D from './Warehouse3D';
 
 // 랙 맵: 병 수에 따라 색이 진해지는 히트맵. 칸을 누르면 목록이 그 랙으로 필터됩니다.
 // mode: 'qty' = 병 수, 'photo' = 사진 없는 와인 수 (진할수록 사진이 더 필요)
-export default function RackMap({ rackCountMap, rackNoPhotoMap = {}, photoCounts, specialRacks, selectedRack, onSelect }) {
+export default function RackMap({ rackCountMap, rackNoPhotoMap = {}, photoCounts, specialRacks, selectedRack, onSelect, stock = [], matchIds = null, onOpenRow }) {
   const [showSpecialMobile, setShowSpecialMobile] = useState(false);
+  // 보기 방식: 평면(히트맵) / 3D — 고른 것을 기억해요
+  const [view, setView] = useState(() => { try { return localStorage.getItem('rack2f.view') === '3d' ? '3d' : 'flat'; } catch { return 'flat'; } });
+  const changeView = (v) => { setView(v); try { localStorage.setItem('rack2f.view', v); } catch { /* 저장 못 해도 괜찮아요 */ } };
+  const is3d = view === '3d';
   const [mode, setMode] = useState('qty');
   const photoMode = mode === 'photo';
   const valueOf = (r) => (photoMode ? rackNoPhotoMap[r] || 0 : rackCountMap[r] || 0);
@@ -30,10 +35,14 @@ export default function RackMap({ rackCountMap, rackNoPhotoMap = {}, photoCounts
     <section id="rack-map" className="bg-slate-900 border border-slate-750 rounded-2xl p-3 lg:p-4 scroll-mt-20">
       <div className="flex items-center gap-2 mb-2.5">
         <h2 className="text-[13px] lg:text-sm font-semibold text-slate-100 shrink-0">랙 맵</h2>
-        <div className="shrink-0 inline-flex rounded-lg border border-slate-700 p-0.5 text-[11px]" role="group" aria-label="랙 맵 보기">
+        <div className="shrink-0 inline-flex rounded-lg border border-slate-700 p-0.5 text-[11px]" role="group" aria-label="랙 맵 보기 방식">
+          <button type="button" onClick={() => changeView('flat')} aria-pressed={!is3d} className={`px-2 py-0.5 rounded-md ${!is3d ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>평면</button>
+          <button type="button" onClick={() => changeView('3d')} aria-pressed={is3d} className={`px-2 py-0.5 rounded-md ${is3d ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>3D</button>
+        </div>
+        {!is3d && <div className="shrink-0 inline-flex rounded-lg border border-slate-700 p-0.5 text-[11px]" role="group" aria-label="랙 맵 보기">
           <button type="button" onClick={() => setMode('qty')} aria-pressed={!photoMode} className={`px-2 py-0.5 rounded-md ${!photoMode ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>병 수</button>
           <button type="button" onClick={() => setMode('photo')} aria-pressed={photoMode} className={`px-2 py-0.5 rounded-md ${photoMode ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>사진 없는 와인</button>
-        </div>
+        </div>}
         <p className={`text-[11px] lg:text-xs truncate ${selectedRack === '전체' ? 'text-slate-400' : 'text-gold'}`}>{selectedText}</p>
         {selectedRack !== '전체' ? (
           <button
@@ -53,6 +62,10 @@ export default function RackMap({ rackCountMap, rackNoPhotoMap = {}, photoCounts
         )}
       </div>
 
+      {is3d ? (
+        <Warehouse3D stock={stock} specialRacks={specialRacks} matchIds={matchIds} onOpenRow={onOpenRow} onSelectRack={(r) => onSelect(r)} />
+      ) : (
+      <>
       <div className="grid lg:grid-cols-[1fr_240px] gap-3">
         {/* 외곽 벽면 랙 */}
         <div>
@@ -152,6 +165,8 @@ export default function RackMap({ rackCountMap, rackNoPhotoMap = {}, photoCounts
             })}
           </div>
         </div>
+      )}
+      </>
       )}
     </section>
   );
