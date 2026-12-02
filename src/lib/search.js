@@ -103,3 +103,34 @@ export function matchesQuery(query, fields, keys) {
     return k > 0 && ks.some((f) => approxIncludes(f, w.key, k));
   });
 }
+
+// ── 박스 번호 검색 ──
+// 비고에 적힌 "박스 28(12)·30(12)", "옆 바닥 박스 23.07.14" 같은 박스 번호를 꺼내요 → ['28', '30'] / ['23.07.14']
+const normBox = (t) => (/^\d+$/.test(t) ? String(Number(t)) : t);
+export function boxTokens(note) {
+  const out = [];
+  const re = /박스\s*((?:\d[\d.]*(?:\(\d+\))?)(?:\s*·\s*\d[\d.]*(?:\(\d+\))?)*)/g;
+  let m;
+  while ((m = re.exec(String(note || '')))) {
+    m[1].split('·').forEach((t) => {
+      const v = t.trim().replace(/\(\d+\)$/, '');
+      if (v) out.push(normBox(v));
+    });
+  }
+  // "23.07.14 박스"처럼 날짜형 박스 이름이 앞에 오는 경우
+  const re2 = /(\d+\.\d+(?:\.\d+)?)\s*박스/g;
+  while ((m = re2.exec(String(note || '')))) out.push(m[1]);
+  return Array.from(new Set(out));
+}
+
+// 검색어가 박스 번호인지: "박스 322", "box 5", "#122", "322번", "23.07.14박스" → 박스만 찾아요 (strict)
+// 숫자만 3자리 이하("322")면 박스 번호 + 와인 이름(예: 007)에서 찾아요
+export function boxQuery(term) {
+  const t = String(term || '').trim();
+  if (!t) return null;
+  let m = t.match(/^(?:박스|box|#)\s*(\d[\d.]*)$/i) || t.match(/^(\d[\d.]*)\s*번?\s*박스$/) || t.match(/^(\d[\d.]*)\s*번$/);
+  if (m) return { token: normBox(m[1]), raw: m[1], strict: true };
+  m = t.match(/^\d{1,3}$/);
+  if (m) return { token: normBox(t), raw: t, strict: false };
+  return null;
+}
