@@ -34,6 +34,16 @@ export default {
           dark: '#2a1d07',
         },
       },
+      // 글씨 크기: --fs(화면 위 '글씨' 버튼으로 바꿔요) 배율을 곱해요
+      fontSize: {
+        xs: ['calc(0.75rem * var(--fs, 1))', { lineHeight: 'calc(1rem * var(--fs, 1))' }],
+        sm: ['calc(0.875rem * var(--fs, 1))', { lineHeight: 'calc(1.25rem * var(--fs, 1))' }],
+        base: ['calc(1rem * var(--fs, 1))', { lineHeight: 'calc(1.5rem * var(--fs, 1))' }],
+        lg: ['calc(1.125rem * var(--fs, 1))', { lineHeight: 'calc(1.75rem * var(--fs, 1))' }],
+        xl: ['calc(1.25rem * var(--fs, 1))', { lineHeight: 'calc(1.75rem * var(--fs, 1))' }],
+        '2xl': ['calc(1.5rem * var(--fs, 1))', { lineHeight: 'calc(2rem * var(--fs, 1))' }],
+        '3xl': ['calc(1.875rem * var(--fs, 1))', { lineHeight: 'calc(2.25rem * var(--fs, 1))' }],
+      },
       fontFamily: {
         sans: ['Pretendard Variable', 'Pretendard', 'ui-sans-serif', 'system-ui', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
       },

@@ -68,10 +68,10 @@ export default function TemplateImport({ floor, placeLabel, racks, defaultRack, 
   };
 
   const chip = (s) => (s === 'new'
-    ? <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[10.5px] bg-emerald-400/15 text-emerald-200">새로 등록</span>
+    ? <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[length:calc(10.5px*var(--fs,1))] bg-emerald-400/15 text-emerald-200">새로 등록</span>
     : s === 'exists'
-      ? <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-[10.5px] ${existMode === 'add' ? 'bg-sky-400/15 text-sky-200' : 'bg-slate-700 text-slate-400'}`}>{existMode === 'add' ? '수량 더하기' : '건너뛰기'}</span>
-      : <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[10.5px] bg-red-400/15 text-red-200">못 올려요</span>);
+      ? <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-[length:calc(10.5px*var(--fs,1))] ${existMode === 'add' ? 'bg-sky-400/15 text-sky-200' : 'bg-slate-700 text-slate-400'}`}>{existMode === 'add' ? '수량 더하기' : '건너뛰기'}</span>
+      : <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[length:calc(10.5px*var(--fs,1))] bg-red-400/15 text-red-200">못 올려요</span>);
 
   return (
     <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
@@ -88,38 +88,38 @@ export default function TemplateImport({ floor, placeLabel, racks, defaultRack, 
           <div className="grid sm:grid-cols-2 gap-2">
             <button type="button" onClick={download} className="flex items-center gap-2.5 rounded-xl border border-slate-700 bg-slate-850 hover:border-slate-500 px-3.5 py-3 text-left">
               <Download className="w-5 h-5 text-gold shrink-0" />
-              <span><b className="block text-[13.5px] text-slate-100">① 양식 내려받기</b><span className="text-[11.5px] text-slate-400">와인명 · 빈티지 · 수량 · 위치 · 박스 번호…</span></span>
+              <span><b className="block text-[length:calc(13.5px*var(--fs,1))] text-slate-100">① 양식 내려받기</b><span className="text-[length:calc(11.5px*var(--fs,1))] text-slate-400">와인명 · 빈티지 · 수량 · 위치 · 박스 번호…</span></span>
             </button>
             <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-2.5 rounded-xl border border-wine/60 bg-wine/10 hover:bg-wine/20 px-3.5 py-3 text-left">
               <Upload className="w-5 h-5 text-rose-200 shrink-0" />
-              <span><b className="block text-[13.5px] text-slate-100">② 작성한 양식 올리기</b><span className="text-[11.5px] text-slate-400">{parsed ? parsed.fileName : '.xlsx 파일'}</span></span>
+              <span><b className="block text-[length:calc(13.5px*var(--fs,1))] text-slate-100">② 작성한 양식 올리기</b><span className="text-[length:calc(11.5px*var(--fs,1))] text-slate-400">{parsed ? parsed.fileName : '.xlsx 파일'}</span></span>
             </button>
             <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={onFile} />
           </div>
-          {msg && <p className="text-[12px] text-emerald-200">{msg}</p>}
+          {msg && <p className="text-[length:calc(12px*var(--fs,1))] text-emerald-200">{msg}</p>}
 
           {parsed && (
             <>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-slate-300">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[length:calc(12.5px*var(--fs,1))] text-slate-300">
                 <span>새로 등록 <b className="text-emerald-200 tabular">{newItems.length}종</b></span>
                 <span>이미 있는 와인 <b className="text-sky-200 tabular">{existItems.length}종</b></span>
                 {(badItems.length + parsed.errors.length) > 0 && <span>못 올리는 줄 <b className="text-red-200 tabular">{badItems.length + parsed.errors.length}</b></span>}
               </div>
 
               {existItems.length > 0 && (
-                <div className="rounded-xl border border-slate-750 p-2.5 text-[12px] text-slate-300">
+                <div className="rounded-xl border border-slate-750 p-2.5 text-[length:calc(12px*var(--fs,1))] text-slate-300">
                   <div className="mb-1.5">같은 위치에 이미 있는 와인은</div>
                   <div className="flex gap-1.5">
                     {[['add', '수량 더하기 (입고로 기록)'], ['skip', '건너뛰기']].map(([v, label]) => (
                       <button key={v} type="button" onClick={() => setExistMode(v)} aria-pressed={existMode === v}
-                        className={`px-2.5 py-1.5 rounded-lg border text-[12px] ${existMode === v ? 'border-gold bg-gold/10 text-slate-100' : 'border-slate-700 text-slate-400'}`}>{label}</button>
+                        className={`px-2.5 py-1.5 rounded-lg border text-[length:calc(12px*var(--fs,1))] ${existMode === v ? 'border-gold bg-gold/10 text-slate-100' : 'border-slate-700 text-slate-400'}`}>{label}</button>
                     ))}
                   </div>
                 </div>
               )}
 
               {(parsed.errors.length > 0 || badItems.length > 0) && (
-                <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[12px] text-amber-100 space-y-0.5">
+                <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[length:calc(12px*var(--fs,1))] text-amber-100 space-y-0.5">
                   <div className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="w-3.5 h-3.5" /> 아래 줄은 빼고 올려요</div>
                   {parsed.errors.map((t) => <div key={t}>· {t}</div>)}
                   {badItems.map((x) => <div key={x.row.lines.join()}>· {x.row.lines[0]}번째 줄 {x.row.name}: {x.why}</div>)}
@@ -128,7 +128,7 @@ export default function TemplateImport({ floor, placeLabel, racks, defaultRack, 
 
               <ul className="divide-y divide-slate-800 rounded-xl border border-slate-750 max-h-[40vh] overflow-y-auto">
                 {items.map((x) => (
-                  <li key={`${x.row.name}-${x.row.vintage}-${x.row.rack}`} className="px-3 py-2 text-[12.5px]">
+                  <li key={`${x.row.name}-${x.row.vintage}-${x.row.rack}`} className="px-3 py-2 text-[length:calc(12.5px*var(--fs,1))]">
                     <div className="flex items-center gap-2 min-w-0">
                       {chip(x.status)}
                       <span className="text-slate-100 truncate">{x.row.name}</span>
@@ -137,21 +137,21 @@ export default function TemplateImport({ floor, placeLabel, racks, defaultRack, 
                         {x.status === 'exists' && existMode === 'add' ? `${x.target.currentQty} → ${x.target.currentQty + x.row.qty}병` : `${x.row.qty}병`}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-slate-500 truncate">
+                    <div className="mt-0.5 text-[length:calc(11px*var(--fs,1))] text-slate-500 truncate">
                       {x.row.rack}{x.row.boxes.length ? ` · ${boxText(x.row.boxes)}` : ''}{x.row.english ? ` · ${x.row.english}` : ''}{x.row.lines.length > 1 ? ` · ${x.row.lines.length}줄 합침` : ''}
                       {x.hint && <span className="text-amber-200/80"> · {x.hint}</span>}
                     </div>
                   </li>
                 ))}
-                {items.length === 0 && <li className="px-3 py-4 text-center text-[12.5px] text-slate-500">읽은 와인이 없어요</li>}
+                {items.length === 0 && <li className="px-3 py-4 text-center text-[length:calc(12.5px*var(--fs,1))] text-slate-500">읽은 와인이 없어요</li>}
               </ul>
             </>
           )}
-          {error && <p className="text-[12.5px] text-red-300">{error}</p>}
+          {error && <p className="text-[length:calc(12.5px*var(--fs,1))] text-red-300">{error}</p>}
         </div>
 
         <div className="px-5 py-3.5 border-t border-slate-800 flex items-center gap-2">
-          <span className="text-[12px] text-slate-400 tabular">{parsed ? `${newItems.length + doAdd.length}종 · ${bottles}병` : ''}</span>
+          <span className="text-[length:calc(12px*var(--fs,1))] text-slate-400 tabular">{parsed ? `${newItems.length + doAdd.length}종 · ${bottles}병` : ''}</span>
           <button type="button" onClick={onClose} className="ml-auto px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-800">취소</button>
           <button type="button" onClick={submit} disabled={!canSubmit}
             className="px-5 py-2.5 rounded-xl text-sm font-bold bg-wine hover:bg-rose-600 text-white disabled:opacity-40">

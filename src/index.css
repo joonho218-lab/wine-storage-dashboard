@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 글씨 배율: 1 = 예전 크기, 기본은 조금 크게(1.1) */
+:root { --fs: 1.1; }
+body { font-size: calc(16px * var(--fs, 1)); }
+
 html, body {
   background-color: #0f0d10;
   color-scheme: dark;

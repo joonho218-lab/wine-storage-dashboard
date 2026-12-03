@@ -67,7 +67,7 @@ export default function EnglishBulkEdit({ stock, placeLabel, onClose, onSubmit }
             onChange={(e) => setText(e.target.value)}
             rows={6}
             placeholder={'샤또 몽로즈\tChâteau Montrose\n퀸테사\tQuintessa\n(탭 대신 " / " 로 나눠도 돼요)'}
-            className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-[13px] text-white font-mono placeholder-slate-600 focus:outline-none focus:border-rose-500"
+            className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-[length:calc(13px*var(--fs,1))] text-white font-mono placeholder-slate-600 focus:outline-none focus:border-rose-500"
           />
           {notFound.length > 0 && (
             <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
@@ -76,7 +76,7 @@ export default function EnglishBulkEdit({ stock, placeLabel, onClose, onSubmit }
           )}
           {items.length > 0 && (
             <div className="rounded-xl border border-slate-800 overflow-hidden">
-              <table className="w-full text-[12.5px]">
+              <table className="w-full text-[length:calc(12.5px*var(--fs,1))]">
                 <thead className="bg-slate-850 text-slate-400">
                   <tr><th className="text-left px-2.5 py-1.5 font-medium">와인명</th><th className="text-left px-2 font-medium">지금 → 바꿀 영문명</th><th className="px-2 font-medium">항목</th></tr>
                 </thead>
@@ -85,9 +85,9 @@ export default function EnglishBulkEdit({ stock, placeLabel, onClose, onSubmit }
                     <tr key={i.name} className={`border-t border-slate-800 ${i.same ? 'opacity-40' : ''}`}>
                       <td className="px-2.5 py-1.5 text-slate-100">{i.name}</td>
                       <td className="px-2 py-1.5">
-                        {i.before && !i.same && <div className="text-[11px] text-slate-500 line-through">{i.before}</div>}
+                        {i.before && !i.same && <div className="text-[length:calc(11px*var(--fs,1))] text-slate-500 line-through">{i.before}</div>}
                         <div className="italic font-serif text-slate-200">{i.english}</div>
-                        {i.same && <div className="text-[11px] text-slate-500">이미 같아요</div>}
+                        {i.same && <div className="text-[length:calc(11px*var(--fs,1))] text-slate-500">이미 같아요</div>}
                       </td>
                       <td className="px-2 text-center tabular text-slate-400">{i.ids.length}</td>
                     </tr>

@@ -94,8 +94,8 @@ export default function PhotoBulkAttach({ stock, placeLabel, compress, onSave, o
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
           <label className="block rounded-xl border border-dashed border-slate-600 hover:border-rose-400/60 px-3.5 py-3 cursor-pointer">
-            <span className="block text-[13px] font-semibold text-slate-100">사진 고르기 (여러 장)</span>
-            <span className="block text-[11.5px] text-slate-400">파일 이름에 번호가 있어야 해요. 예: 9465.jpg, IMG_9465.JPG</span>
+            <span className="block text-[length:calc(13px*var(--fs,1))] font-semibold text-slate-100">사진 고르기 (여러 장)</span>
+            <span className="block text-[length:calc(11.5px*var(--fs,1))] text-slate-400">파일 이름에 번호가 있어야 해요. 예: 9465.jpg, IMG_9465.JPG</span>
             <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { setFiles([...(e.target.files || [])]); setPick({}); setSkip({}); }} />
           </label>
 
@@ -121,11 +121,11 @@ export default function PhotoBulkAttach({ stock, placeLabel, compress, onSave, o
                     <input type="checkbox" checked={!off} onChange={() => setSkip((s) => ({ ...s, [x.row.id]: !off }))} aria-label="이 와인에 붙이기" className="w-4 h-4 accent-rose-500 shrink-0" />
                     <img src={urls.get(n)} alt="" className="w-11 h-14 object-cover rounded border border-slate-700 shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13px] text-slate-100 truncate">{x.row.name} <span className="text-gold tabular">{x.row.vintage}</span></div>
-                      <div className="text-[11px] text-slate-500 tabular">사진 {n}{x.avail.length > 1 ? ` (${x.avail.indexOf(n) + 1}/${x.avail.length})` : ''}{x.row.customImage ? ' · 지금 사진을 바꿔요' : ''}</div>
+                      <div className="text-[length:calc(13px*var(--fs,1))] text-slate-100 truncate">{x.row.name} <span className="text-gold tabular">{x.row.vintage}</span></div>
+                      <div className="text-[length:calc(11px*var(--fs,1))] text-slate-500 tabular">사진 {n}{x.avail.length > 1 ? ` (${x.avail.indexOf(n) + 1}/${x.avail.length})` : ''}{x.row.customImage ? ' · 지금 사진을 바꿔요' : ''}</div>
                     </div>
                     {x.avail.length > 1 && (
-                      <button type="button" onClick={() => cycle(x)} className="shrink-0 text-[11.5px] px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:text-white">다른 사진</button>
+                      <button type="button" onClick={() => cycle(x)} className="shrink-0 text-[length:calc(11.5px*var(--fs,1))] px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:text-white">다른 사진</button>
                     )}
                   </div>
                 );

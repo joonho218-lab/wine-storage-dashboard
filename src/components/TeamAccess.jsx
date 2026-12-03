@@ -104,6 +104,7 @@ export default function TeamAccess() {
       <strong>{member.display_name} · {member.role === 'admin' ? '관리자' : '팀원'}</strong>
       <span className="text-slate-400 mr-auto">변경 내용은 이름과 함께 기록됩니다</span>
       {member.role === 'admin' && <button onClick={() => setManaging(true)}>팀원 관리</button>}
+      <FontSizeSwitch />
       <button onClick={() => { setPassword(''); setConfirm(''); setError(''); setChanging(true); }}>비밀번호 변경</button>
       <button onClick={signOut}>로그아웃</button>
     </div>
@@ -111,4 +112,24 @@ export default function TeamAccess() {
     <App key={member.user_id} member={member} />
     {managing && <TeamManager me={member} onClose={() => setManaging(false)} />}
   </>;
+}
+
+// 글씨 크기: 기본(예전 크기) · 크게(기본값) · 더 크게. 이 기기에 기억해요.
+const FONT_STEPS = [['1', '기본'], ['1.1', '크게'], ['1.22', '더 크게']];
+function FontSizeSwitch() {
+  const [fs, setFs] = useState(() => { try { return localStorage.getItem('ui.fs') || '1.1'; } catch { return '1.1'; } });
+  const pick = (v) => {
+    setFs(v);
+    document.documentElement.style.setProperty('--fs', v);
+    try { localStorage.setItem('ui.fs', v); } catch { /* 저장 못 해도 지금 화면은 바뀌어요 */ }
+  };
+  return (
+    <span className="inline-flex items-center gap-1" role="group" aria-label="글씨 크기">
+      <span className="text-slate-400">글씨</span>
+      {FONT_STEPS.map(([v, label]) => (
+        <button key={v} type="button" onClick={() => pick(v)} aria-pressed={fs === v}
+          className={`px-1.5 py-0.5 rounded-md border ${fs === v ? 'border-gold text-gold' : 'border-slate-700 text-slate-400'}`}>{label}</button>
+      ))}
+    </span>
+  );
 }

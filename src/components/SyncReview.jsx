@@ -24,7 +24,7 @@ export default function SyncReview({ data, onCancel, onApply }) {
         <button type="button" onClick={() => setOpen(open === id ? '' : id)} className="flex-1 text-left flex items-center gap-2 min-w-0">
           <span className={`text-sm font-semibold ${tone}`}>{title}</span>
           <span className="text-xs text-slate-400 tabular">{count}건</span>
-          <span className="ml-auto text-[11px] text-slate-500 shrink-0">{open === id ? '접기' : '목록 보기'}</span>
+          <span className="ml-auto text-[length:calc(11px*var(--fs,1))] text-slate-500 shrink-0">{open === id ? '접기' : '목록 보기'}</span>
         </button>
       </div>
       {open === id && count > 0 && <div className="border-t border-slate-800 max-h-56 overflow-y-auto px-3.5 py-2 space-y-1">{children}</div>}
@@ -57,19 +57,19 @@ export default function SyncReview({ data, onCancel, onApply }) {
           {/* 전후 비교 */}
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl border border-slate-750 bg-slate-950/60 py-2.5">
-              <div className="text-[11px] text-slate-400">지금 서버</div>
+              <div className="text-[length:calc(11px*var(--fs,1))] text-slate-400">지금 서버</div>
               <div className="text-base font-bold tabular">{serverBottles.toLocaleString()}병</div>
-              <div className="text-[11px] text-slate-500 tabular">{serverCount}개 항목</div>
+              <div className="text-[length:calc(11px*var(--fs,1))] text-slate-500 tabular">{serverCount}개 항목</div>
             </div>
             <div className="rounded-xl border border-slate-750 bg-slate-950/60 py-2.5">
-              <div className="text-[11px] text-slate-400">엑셀</div>
+              <div className="text-[length:calc(11px*var(--fs,1))] text-slate-400">엑셀</div>
               <div className="text-base font-bold tabular">{excelBottles.toLocaleString()}병</div>
-              <div className="text-[11px] text-slate-500 tabular">{excelCount}개 항목</div>
+              <div className="text-[length:calc(11px*var(--fs,1))] text-slate-500 tabular">{excelCount}개 항목</div>
             </div>
             <div className="rounded-xl border border-gold/60 bg-gold/10 py-2.5">
-              <div className="text-[11px] text-gold">적용 후</div>
+              <div className="text-[length:calc(11px*var(--fs,1))] text-gold">적용 후</div>
               <div className="text-base font-bold tabular">{afterBottles.toLocaleString()}병</div>
-              <div className="text-[11px] text-slate-400 tabular">{afterCount}개 항목</div>
+              <div className="text-[length:calc(11px*var(--fs,1))] text-slate-400 tabular">{afterCount}개 항목</div>
             </div>
           </div>
 
@@ -89,7 +89,7 @@ export default function SyncReview({ data, onCancel, onApply }) {
                 />
               }
             >
-              <p className="text-[11px] text-slate-500 pb-1">엑셀에는 한 번만 있는데 서버에 한 번 더 등록된 항목이에요. 사진·메모가 있는 쪽은 남겨요.</p>
+              <p className="text-[length:calc(11px*var(--fs,1))] text-slate-500 pb-1">엑셀에는 한 번만 있는데 서버에 한 번 더 등록된 항목이에요. 사진·메모가 있는 쪽은 남겨요.</p>
               {dupRows.map((r) => <RowLine key={r.id} r={r} />)}
             </Section>
           )}
@@ -126,7 +126,7 @@ export default function SyncReview({ data, onCancel, onApply }) {
                 />
               }
             >
-              <p className="text-[11px] text-slate-500 pb-1">사이트에서 직접 추가했거나 이름·빈티지가 엑셀과 다른 항목이에요. 기본은 남겨 둬요.</p>
+              <p className="text-[length:calc(11px*var(--fs,1))] text-slate-500 pb-1">사이트에서 직접 추가했거나 이름·빈티지가 엑셀과 다른 항목이에요. 기본은 남겨 둬요.</p>
               {missingRows.map((r) => <RowLine key={r.id} r={r} />)}
             </Section>
           )}

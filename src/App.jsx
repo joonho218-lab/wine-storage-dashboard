@@ -1568,8 +1568,8 @@ export default function App({ member }) {
     />
   ) : null;
 
-  const navItem = 'w-full h-10 rounded-xl flex items-center gap-2.5 px-3 text-[13.5px] text-slate-300 hover:bg-slate-850 hover:text-slate-100 transition';
-  const badge = 'ml-auto text-[11px] rounded-full px-2 leading-[18px] tabular';
+  const navItem = 'w-full h-10 rounded-xl flex items-center gap-2.5 px-3 text-[length:calc(13.5px*var(--fs,1))] text-slate-300 hover:bg-slate-850 hover:text-slate-100 transition';
+  const badge = 'ml-auto text-[length:calc(11px*var(--fs,1))] rounded-full px-2 leading-[18px] tabular';
 
   const kpis = [
     {
@@ -1595,12 +1595,12 @@ export default function App({ member }) {
             <Wine className="w-[18px] h-[18px]" />
           </div>
           <div className="min-w-0">
-            <div className="text-[15px] font-bold leading-tight">{floorLabel(floor)}</div>
-            <div className="text-[11.5px] text-slate-400">서울석유</div>
+            <div className="text-[length:calc(15px*var(--fs,1))] font-bold leading-tight">{floorLabel(floor)}</div>
+            <div className="text-[length:calc(11.5px*var(--fs,1))] text-slate-400">서울석유</div>
           </div>
         </div>
 
-        <div className="text-[11px] text-slate-500 px-3 pb-1.5">보관 장소</div>
+        <div className="text-[length:calc(11px*var(--fs,1))] text-slate-500 px-3 pb-1.5">보관 장소</div>
         <nav className="flex flex-col gap-0.5 mb-4" aria-label="보관 장소">
           {FLOORS.map(f => (
             <button
@@ -1636,7 +1636,7 @@ export default function App({ member }) {
           </button>
         </nav>
 
-        <div className="text-[11px] text-slate-500 px-3 pt-6 pb-1.5">데이터 관리</div>
+        <div className="text-[length:calc(11px*var(--fs,1))] text-slate-500 px-3 pt-6 pb-1.5">데이터 관리</div>
         <nav className="flex flex-col gap-0.5" aria-label="데이터 관리">
           <button type="button" className={navItem} onClick={() => setShowAddModal(true)}>
             <Plus className="w-[17px] h-[17px]" /> 와인 추가
@@ -1660,13 +1660,13 @@ export default function App({ member }) {
         {floor === '2F' && <button
           type="button"
           onClick={() => { if (isAdmin) setShowResetConfirm(true); else alert('전체 초기화는 관리자만 할 수 있어요.'); }}
-          className="mt-2 h-10 rounded-xl border border-dashed border-red-400/35 flex items-center gap-2.5 px-3 text-[13px] text-red-300 hover:bg-red-400/10 transition"
+          className="mt-2 h-10 rounded-xl border border-dashed border-red-400/35 flex items-center gap-2.5 px-3 text-[length:calc(13px*var(--fs,1))] text-red-300 hover:bg-red-400/10 transition"
         >
           <RotateCcw className="w-4 h-4" /> 초기화
-          <span className="ml-auto text-[10.5px] text-slate-500">확인 후 실행</span>
+          <span className="ml-auto text-[length:calc(10.5px*var(--fs,1))] text-slate-500">확인 후 실행</span>
         </button>}
 
-        <div className="mt-auto pt-3 border-t border-slate-750 flex items-center gap-2 text-[11.5px] text-slate-400 px-2">
+        <div className="mt-auto pt-3 border-t border-slate-750 flex items-center gap-2 text-[length:calc(11.5px*var(--fs,1))] text-slate-400 px-2">
           <span className="w-[7px] h-[7px] rounded-full bg-emerald-400" /> 실시간 동기화 중
         </div>
       </aside>
@@ -1679,8 +1679,8 @@ export default function App({ member }) {
             <Wine className="w-[18px] h-[18px]" />
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-[17px] font-bold leading-tight tracking-tight truncate">{floorLabel(floor)}</h1>
-            <p className="text-[11.5px] text-slate-400 flex items-center gap-1.5">
+            <h1 className="text-[length:calc(17px*var(--fs,1))] font-bold leading-tight tracking-tight truncate">{floorLabel(floor)}</h1>
+            <p className="text-[length:calc(11.5px*var(--fs,1))] text-slate-400 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> 실시간 동기화 중
             </p>
           </div>
@@ -1700,10 +1700,10 @@ export default function App({ member }) {
                 role="tab"
                 aria-selected={floor === f.id}
                 onClick={() => switchFloor(f.id)}
-                className={`h-11 min-w-0 px-1 rounded-lg text-[12.5px] font-semibold flex flex-col items-center justify-center leading-tight transition ${floor === f.id ? 'bg-wine text-white shadow' : 'text-slate-400'}`}
+                className={`h-11 min-w-0 px-1 rounded-lg text-[length:calc(12.5px*var(--fs,1))] font-semibold flex flex-col items-center justify-center leading-tight transition ${floor === f.id ? 'bg-wine text-white shadow' : 'text-slate-400'}`}
               >
                 <span className="truncate max-w-full">{f.short}</span>
-                <span className={`text-[10.5px] font-normal tabular ${floor === f.id ? 'text-rose-100' : 'text-slate-500'}`}>{floorCounts[f.id].toLocaleString()}병</span>
+                <span className={`text-[length:calc(10.5px*var(--fs,1))] font-normal tabular ${floor === f.id ? 'text-rose-100' : 'text-slate-500'}`}>{floorCounts[f.id].toLocaleString()}병</span>
               </button>
             ))}
           </div>
@@ -1722,7 +1722,7 @@ export default function App({ member }) {
                 placeholder="와인명(한글/영문) · 빈티지 · 메모 · 박스 번호 검색"
                 className="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
               />
-              <kbd className="text-[11px] text-slate-400 border border-slate-700 rounded px-1.5 leading-[18px] font-sans">/</kbd>
+              <kbd className="text-[length:calc(11px*var(--fs,1))] text-slate-400 border border-slate-700 rounded px-1.5 leading-[18px] font-sans">/</kbd>
             </label>
             <button
               type="button"
@@ -1779,11 +1779,11 @@ export default function App({ member }) {
                   aria-pressed={clickable ? active : undefined}
                   className={`text-left rounded-2xl border px-2.5 py-2 lg:px-4 lg:py-3 ${toneCls} ${clickable ? 'hover:border-slate-500 transition' : ''}`}
                 >
-                  <div className={`text-[19px] lg:text-2xl font-bold tracking-tight tabular leading-tight ${valueCls}`}>
-                    {k.value}<span className="text-[11px] lg:text-xs font-normal text-slate-400 ml-0.5">{k.unit}</span>
+                  <div className={`text-[length:calc(19px*var(--fs,1))] lg:text-2xl font-bold tracking-tight tabular leading-tight ${valueCls}`}>
+                    {k.value}<span className="text-[length:calc(11px*var(--fs,1))] lg:text-xs font-normal text-slate-400 ml-0.5">{k.unit}</span>
                   </div>
-                  <div className="text-[11px] lg:text-xs text-slate-400 mt-0.5 truncate">{k.label}</div>
-                  {k.sub && <div className="hidden lg:block text-[11px] text-slate-500 truncate">{k.sub}</div>}
+                  <div className="text-[length:calc(11px*var(--fs,1))] lg:text-xs text-slate-400 mt-0.5 truncate">{k.label}</div>
+                  {k.sub && <div className="hidden lg:block text-[length:calc(11px*var(--fs,1))] text-slate-500 truncate">{k.sub}</div>}
                 </Tag>
               );
             })}
@@ -1791,7 +1791,7 @@ export default function App({ member }) {
 
           {/* 중복 등록 경고 */}
           {dupSets > 0 && (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-[12.5px] lg:text-[13px]">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-[length:calc(12.5px*var(--fs,1))] lg:text-[length:calc(13px*var(--fs,1))]">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <div className="min-w-0 flex-1 text-slate-200 leading-relaxed">
                 <b className="text-amber-200">같은 와인·빈티지·위치가 두 번 등록된 항목이 {dupSets}건</b> 있어요.
@@ -1805,7 +1805,7 @@ export default function App({ member }) {
 
           {/* 재고 오류 경고 */}
           {errorRows.length > 0 && (
-            <div className="flex items-center gap-2.5 rounded-2xl border border-red-400/30 bg-red-400/10 px-3.5 py-2.5 text-[12.5px] lg:text-[13px]">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-red-400/30 bg-red-400/10 px-3.5 py-2.5 text-[length:calc(12.5px*var(--fs,1))] lg:text-[length:calc(13px*var(--fs,1))]">
               <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
               <div className="min-w-0 flex-1">
                 <span className="text-red-200 font-semibold">{errorRows[0].name}</span>
@@ -1840,9 +1840,9 @@ export default function App({ member }) {
           {/* 삼도빌딩 랙 맵: 구역·층·박스와 사진 유무 */}
           {/* 삼도빌딩 재고없음: 정리표에 없거나 위치가 비어 있던 와인 */}
           {floor === 'SDX' && (
-            <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 px-3.5 py-2.5 text-[12.5px] lg:text-[13px] text-amber-100 leading-relaxed">
+            <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 px-3.5 py-2.5 text-[length:calc(12.5px*var(--fs,1))] lg:text-[length:calc(13px*var(--fs,1))] text-amber-100 leading-relaxed">
               삼도빌딩 정리표에 없거나 위치가 비어 있던 와인이에요. 재고가 없을 수 있어 따로 모아 뒀어요.
-              <span className="block text-amber-200/80 text-[11.5px] mt-0.5">현장에서 찾으면 와인을 열어 보관위치를 삼도빌딩 구역으로 바꾸고, 없으면 그대로 두거나 지워 주세요.</span>
+              <span className="block text-amber-200/80 text-[length:calc(11.5px*var(--fs,1))] mt-0.5">현장에서 찾으면 와인을 열어 보관위치를 삼도빌딩 구역으로 바꾸고, 없으면 그대로 두거나 지워 주세요.</span>
             </div>
           )}
 
@@ -1865,7 +1865,7 @@ export default function App({ member }) {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="와인명 · 빈티지 · 박스 번호 검색"
-              className="flex-1 bg-transparent text-[15px] text-slate-100 placeholder-slate-500 focus:outline-none"
+              className="flex-1 bg-transparent text-[length:calc(15px*var(--fs,1))] text-slate-100 placeholder-slate-500 focus:outline-none"
             />
           </label>
 
@@ -1951,12 +1951,12 @@ export default function App({ member }) {
                       onClick={() => row && openRow(row)}
                       className="w-full text-left rounded-xl px-2.5 py-2 hover:bg-slate-850 disabled:hover:bg-transparent"
                     >
-                      <div className="flex items-center gap-2 text-[12.5px]">
+                      <div className="flex items-center gap-2 text-[length:calc(12.5px*var(--fs,1))]">
                         <span className="text-slate-100 truncate">{l.name}</span>
                         <span className="text-gold tabular shrink-0">{l.vintage}</span>
-                        <span className="ml-auto text-[11px] text-slate-500 tabular shrink-0">{String(l.time || '').slice(5, 16)}</span>
+                        <span className="ml-auto text-[length:calc(11px*var(--fs,1))] text-slate-500 tabular shrink-0">{String(l.time || '').slice(5, 16)}</span>
                       </div>
-                      <div className="text-[11.5px] text-slate-400 truncate">{l.actorName} · {l.reason}</div>
+                      <div className="text-[length:calc(11.5px*var(--fs,1))] text-slate-400 truncate">{l.actorName} · {l.reason}</div>
                     </button>
                   </li>
                 );
@@ -1980,28 +1980,28 @@ export default function App({ member }) {
       {/* ───────── 모바일 하단 탭 ───────── */}
       <nav className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-[#120f13]/95 backdrop-blur border-t border-slate-750 pb-safe" aria-label="하단 메뉴">
         <div className="grid grid-cols-5 h-[62px] items-center">
-          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex flex-col items-center gap-1 text-[10.5px] text-slate-100">
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex flex-col items-center gap-1 text-[length:calc(10.5px*var(--fs,1))] text-slate-100">
             <ListIcon className="w-[22px] h-[22px]" /> 재고
           </button>
-          <button type="button" onClick={() => (floor === '2F' || floor === 'SD') ? scrollToId('rack-map') : scrollToId('wine-list')} className="flex flex-col items-center gap-1 text-[10.5px] text-slate-500">
+          <button type="button" onClick={() => (floor === '2F' || floor === 'SD') ? scrollToId('rack-map') : scrollToId('wine-list')} className="flex flex-col items-center gap-1 text-[length:calc(10.5px*var(--fs,1))] text-slate-500">
             <Grid3X3 className="w-[22px] h-[22px]" /> {(floor === '2F' || floor === 'SD') ? '랙 맵' : '목록'}
           </button>
           <button type="button" onClick={() => { setPickerTerm(''); setShowPicker(true); }} className="flex flex-col items-center -mt-6" aria-label="입출고 기록하기">
             <span className="w-[54px] h-[54px] rounded-[18px] bg-wine grid place-items-center text-white shadow-lg shadow-wine/40">
               <InOutIcon className="w-6 h-6" />
             </span>
-            <span className="text-[10.5px] text-rose-200 mt-1">입출고</span>
+            <span className="text-[length:calc(10.5px*var(--fs,1))] text-rose-200 mt-1">입출고</span>
           </button>
-          <button type="button" onClick={() => setShowLogModal(true)} className="flex flex-col items-center gap-1 text-[10.5px] text-slate-500">
+          <button type="button" onClick={() => setShowLogModal(true)} className="flex flex-col items-center gap-1 text-[length:calc(10.5px*var(--fs,1))] text-slate-500">
             <span className="relative">
               <History className="w-[22px] h-[22px]" />
               {floorLogs.length > 0 && (
-                <span className="absolute -top-1.5 -right-3 bg-amber-500 text-gold-dark text-[9px] font-bold rounded-full px-1 leading-[14px] tabular">{floorLogs.length}</span>
+                <span className="absolute -top-1.5 -right-3 bg-amber-500 text-gold-dark text-[length:calc(9px*var(--fs,1))] font-bold rounded-full px-1 leading-[14px] tabular">{floorLogs.length}</span>
               )}
             </span>
             이력
           </button>
-          <button type="button" onClick={() => setShowMoreMenu(true)} className="flex flex-col items-center gap-1 text-[10.5px] text-slate-500">
+          <button type="button" onClick={() => setShowMoreMenu(true)} className="flex flex-col items-center gap-1 text-[length:calc(10.5px*var(--fs,1))] text-slate-500">
             <MoreIcon className="w-[22px] h-[22px]" /> 더보기
           </button>
         </div>
@@ -2028,7 +2028,7 @@ export default function App({ member }) {
                   key={label}
                   type="button"
                   onClick={() => { setShowMoreMenu(false); onClick(); }}
-                  className="w-full h-12 rounded-xl flex items-center gap-3 px-3 text-[15px] text-slate-100 hover:bg-slate-850"
+                  className="w-full h-12 rounded-xl flex items-center gap-3 px-3 text-[length:calc(15px*var(--fs,1))] text-slate-100 hover:bg-slate-850"
                 >
                   <Icon className="w-5 h-5 text-slate-400" /> {label}
                 </button>
@@ -2041,7 +2041,7 @@ export default function App({ member }) {
               >
                 <RotateCcw className="w-5 h-5 text-red-400 mt-0.5" />
                 <span>
-                  <span className="block text-[15px] text-red-300">초기화</span>
+                  <span className="block text-[length:calc(15px*var(--fs,1))] text-red-300">초기화</span>
                   <span className="block text-xs text-slate-500">기본 엑셀로 2층 창고 재고를 덮어써요. 한 번 더 확인해요.</span>
                 </span>
               </button>}
@@ -2071,7 +2071,7 @@ export default function App({ member }) {
                   value={pickerTerm}
                   onChange={(e) => setPickerTerm(e.target.value)}
                   placeholder="와인 이름으로 찾기"
-                  className="flex-1 bg-transparent text-[15px] text-slate-100 placeholder-slate-500 focus:outline-none"
+                  className="flex-1 bg-transparent text-[length:calc(15px*var(--fs,1))] text-slate-100 placeholder-slate-500 focus:outline-none"
                 />
               </label>
             </div>
@@ -2084,12 +2084,12 @@ export default function App({ member }) {
                     className="w-full text-left rounded-xl px-2.5 py-2.5 hover:bg-slate-850 flex items-center gap-3"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14.5px] text-slate-100 truncate">{g.name}</span>
-                      <span className="block text-[12px] text-slate-400 truncate">
+                      <span className="block text-[length:calc(14.5px*var(--fs,1))] text-slate-100 truncate">{g.name}</span>
+                      <span className="block text-[length:calc(12px*var(--fs,1))] text-slate-400 truncate">
                         {rackLabel(g.primaryRack)} · 빈티지 {g.rows.length}개
                       </span>
                     </span>
-                    <span className="text-base font-bold tabular">{g.totalQty}<span className="text-[11px] font-normal text-slate-400">병</span></span>
+                    <span className="text-base font-bold tabular">{g.totalQty}<span className="text-[length:calc(11px*var(--fs,1))] font-normal text-slate-400">병</span></span>
                   </button>
                 </li>
               ))}
@@ -2121,7 +2121,7 @@ export default function App({ member }) {
 
       {/* ───────── 알림 ───────── */}
       {toast && (
-        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 lg:bottom-6 z-[60] max-w-[90vw] px-4 py-2.5 rounded-xl bg-slate-100 text-slate-950 text-[13px] font-medium shadow-xl" role="status">
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 lg:bottom-6 z-[60] max-w-[90vw] px-4 py-2.5 rounded-xl bg-slate-100 text-slate-950 text-[length:calc(13px*var(--fs,1))] font-medium shadow-xl" role="status">
           {toast}
         </div>
       )}
@@ -2154,7 +2154,7 @@ export default function App({ member }) {
                 className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white font-mono focus:outline-none focus:border-rose-500"
                 autoFocus
               />
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[length:calc(11px*var(--fs,1))] text-slate-500">
                 * 숫자가 없는 샴페인은 NV로 입력해 주세요.
               </p>
             </div>
@@ -2207,7 +2207,7 @@ export default function App({ member }) {
                 className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-rose-500"
                 autoFocus
               />
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[length:calc(11px*var(--fs,1))] text-slate-500">
                 * 공백으로 비워두고 저장하시면 비고 라벨이 삭제됩니다.
               </p>
             </div>
@@ -2306,7 +2306,7 @@ export default function App({ member }) {
               <label className="block text-xs font-semibold text-slate-300 pt-1">영문 와인명</label>
               <input type="text" placeholder="예: Opus One" value={inputEnglishName} onChange={(e) => setInputEnglishName(e.target.value)} className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white font-serif focus:outline-none focus:border-rose-500" />
               {editingEnglishWine.groupIds && editingEnglishWine.groupIds.length > 1 && (
-                <p className="text-[11px] text-slate-500">같은 와인의 빈티지 {editingEnglishWine.groupIds.length}개에 함께 적용돼요.</p>
+                <p className="text-[length:calc(11px*var(--fs,1))] text-slate-500">같은 와인의 빈티지 {editingEnglishWine.groupIds.length}개에 함께 적용돼요.</p>
               )}
             </div>
             <div className="pt-3 border-t border-slate-800 flex gap-2">
@@ -2323,7 +2323,7 @@ export default function App({ member }) {
           <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl flex flex-col">
             <div className="p-4 border-b border-slate-800 flex items-center justify-between">
               <div className="min-w-0 pr-2">
-                <span className="text-[10px] text-rose-400 font-bold uppercase tracking-wider block">와인 라벨 확인</span>
+                <span className="text-[length:calc(10px*var(--fs,1))] text-rose-400 font-bold uppercase tracking-wider block">와인 라벨 확인</span>
                 <h3 className="font-bold text-white text-sm sm:text-base leading-snug truncate mt-0.5">{zoomedWine.name}</h3>
                 <p className="text-xs text-slate-400 italic truncate font-serif">{zoomedWine.englishName}</p>
               </div>
@@ -2344,7 +2344,7 @@ export default function App({ member }) {
                   className="p-2.5 bg-slate-950 rounded-xl border border-slate-800 cursor-pointer hover:border-amber-500/50 transition"
                   title="터치하여 빈티지 수정"
                 >
-                  <span className="text-[10px] text-slate-400 flex items-center justify-between">
+                  <span className="text-[length:calc(10px*var(--fs,1))] text-slate-400 flex items-center justify-between">
                     빈티지 / 생산국 <Edit3 className="w-2.5 h-2.5 text-amber-400" />
                   </span>
                   <div className="flex items-center gap-1.5 mt-0.5">
@@ -2354,7 +2354,7 @@ export default function App({ member }) {
                 </div>
 
                 <div onClick={() => { const target = zoomedWine; setZoomedWine(null); setEditingRackWine(target); setNewSelectedRack(target.rack); }} className="p-2.5 bg-slate-950 rounded-xl border border-slate-800 cursor-pointer hover:border-rose-500/50 transition">
-                  <span className="text-[10px] text-slate-400 block flex items-center justify-between">보관 랙 <Edit3 className="w-2.5 h-2.5 text-rose-400" /></span>
+                  <span className="text-[length:calc(10px*var(--fs,1))] text-slate-400 block flex items-center justify-between">보관 랙 <Edit3 className="w-2.5 h-2.5 text-rose-400" /></span>
                   <span className="font-bold text-rose-400 text-sm">📍 {zoomedWine.rack}</span>
                 </div>
                 <div 
@@ -2366,7 +2366,7 @@ export default function App({ member }) {
                   }}
                   className="p-2.5 bg-slate-950 rounded-xl border border-slate-800 cursor-pointer hover:border-amber-500/50 transition col-span-2"
                 >
-                  <span className="text-[10px] text-slate-400 flex items-center justify-between">
+                  <span className="text-[length:calc(10px*var(--fs,1))] text-slate-400 flex items-center justify-between">
                     비고 / 메모 <Edit3 className="w-2.5 h-2.5 text-amber-400" />
                   </span>
                   <span className="font-medium text-slate-200 text-xs truncate block mt-0.5">
@@ -2409,7 +2409,7 @@ export default function App({ member }) {
               <div className="py-8 flex flex-col items-center justify-center gap-3 text-rose-400">
                 <RefreshCw className="w-8 h-8 animate-spin text-rose-500" />
                 <p className="text-xs font-semibold text-slate-200">사진 최적화 압축 및 저장 중...</p>
-                <p className="text-[11px] text-slate-500">잠시만 기다려 주세요</p>
+                <p className="text-[length:calc(11px*var(--fs,1))] text-slate-500">잠시만 기다려 주세요</p>
               </div>
             ) : (
               <>
@@ -2469,8 +2469,8 @@ export default function App({ member }) {
               >
                 <Camera className="w-5 h-5 shrink-0" />
                 <span className="min-w-0">
-                  <b className="block text-[13.5px]">{scanState.busy ? '사진 읽는 중… (5~30초)' : '사진으로 채우기'}</b>
-                  <span className="block text-[11.5px] text-sky-100">라벨 사진을 고르면 와인명 · 빈티지 · 원산지를 채워요. 앞면·뒷면이나 여러 병을 한 번에(최대 {MAX_SCAN_PHOTOS}장) 골라도 돼요. 목록 사진도 돼요.</span>
+                  <b className="block text-[length:calc(13.5px*var(--fs,1))]">{scanState.busy ? '사진 읽는 중… (5~30초)' : '사진으로 채우기'}</b>
+                  <span className="block text-[length:calc(11.5px*var(--fs,1))] text-sky-100">라벨 사진을 고르면 와인명 · 빈티지 · 원산지를 채워요. 앞면·뒷면이나 여러 병을 한 번에(최대 {MAX_SCAN_PHOTOS}장) 골라도 돼요. 목록 사진도 돼요.</span>
                 </span>
               </button>
               {scanState.info && <p className="rounded-xl border border-sky-400/30 bg-sky-400/10 px-3 py-2 text-xs text-sky-100 leading-relaxed">{scanState.info}</p>}
@@ -2482,10 +2482,10 @@ export default function App({ member }) {
                   <button type="button" onClick={() => setNewWineForm(f => ({ ...f, image: null }))} className="ml-auto underline underline-offset-2 hover:text-white">빼기</button>
                 </div>
               )}
-              <button type="button" onClick={() => setShowBulkAdd(true)} className="w-full rounded-xl border border-dashed border-slate-600 px-3 py-2.5 text-left text-[12.5px] text-slate-300 hover:border-rose-400/60 hover:text-white">
+              <button type="button" onClick={() => setShowBulkAdd(true)} className="w-full rounded-xl border border-dashed border-slate-600 px-3 py-2.5 text-left text-[length:calc(12.5px*var(--fs,1))] text-slate-300 hover:border-rose-400/60 hover:text-white">
                 <b className="text-slate-100">여러 와인 한 번에 등록</b> · 엑셀이나 목록을 복사해 붙여넣기 ›
               </button>
-              <button type="button" onClick={() => { setShowAddModal(false); setShowTemplateImport(true); }} className="w-full rounded-xl border border-dashed border-slate-600 px-3 py-2.5 text-left text-[12.5px] text-slate-300 hover:border-rose-400/60 hover:text-white">
+              <button type="button" onClick={() => { setShowAddModal(false); setShowTemplateImport(true); }} className="w-full rounded-xl border border-dashed border-slate-600 px-3 py-2.5 text-left text-[length:calc(12.5px*var(--fs,1))] text-slate-300 hover:border-rose-400/60 hover:text-white">
                 <b className="text-slate-100">엑셀 양식으로 등록</b> · 양식을 내려받아 적고 올리기 ›
               </button>
               <div>
@@ -2614,7 +2614,7 @@ export default function App({ member }) {
                 <div key={log.logId} className="bg-slate-950 border border-slate-800/90 rounded-xl p-3 sm:p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded text-[length:calc(10px*var(--fs,1))] font-bold ${
                         log.changeType === '위치이동' ? 'bg-purple-500/20 text-purple-300' :
                         log.changeType === '비고수정' ? 'bg-amber-500/20 text-amber-300' :
                         log.changeType === '빈티지수정' ? 'bg-amber-500/20 text-amber-300' :
@@ -2623,7 +2623,7 @@ export default function App({ member }) {
                       }`}>
                         {log.changeType}
                       </span>
-                      <span className="text-[11px] text-slate-400 font-mono">{log.time} · {log.actorName}</span>
+                      <span className="text-[length:calc(11px*var(--fs,1))] text-slate-400 font-mono">{log.time} · {log.actorName}</span>
                     </div>
                     <p className="font-semibold text-white text-xs sm:text-sm truncate">{log.name} ({log.vintage})</p>
                     <p className="text-xs text-slate-400 mt-0.5 font-mono">{log.reason}</p>
