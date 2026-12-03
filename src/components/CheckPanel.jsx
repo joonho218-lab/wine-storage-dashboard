@@ -51,16 +51,16 @@ export default function CheckPanel({ issues, acks, acksAvailable, isAdmin, onAck
     return (
       <li className={`rounded-2xl border p-3.5 ${acked ? 'border-slate-800 bg-slate-950/40' : 'border-slate-700 bg-slate-950/70'}`}>
         <div className="flex items-start gap-2">
-          <span className={`text-[11px] px-1.5 rounded-md shrink-0 mt-0.5 ${KIND[issue.kind].tone}`}>{KIND[issue.kind].label}</span>
+          <span className={`text-[length:calc(11px*var(--fs,1))] px-1.5 rounded-md shrink-0 mt-0.5 ${KIND[issue.kind].tone}`}>{KIND[issue.kind].label}</span>
           <div className="min-w-0 flex-1">
-            <div className={`text-[14.5px] font-semibold leading-snug ${acked ? 'text-slate-400' : 'text-slate-100'}`}>{row.name}</div>
+            <div className={`text-[length:calc(14.5px*var(--fs,1))] font-semibold leading-snug ${acked ? 'text-slate-400' : 'text-slate-100'}`}>{row.name}</div>
             <div className="text-xs text-slate-400 mt-0.5 tabular">
               <span className="text-gold">{row.vintage}</span> · {rackLabel(row.rack)}
             </div>
           </div>
         </div>
 
-        <div className="mt-2 text-[12.5px] text-slate-300 leading-relaxed">
+        <div className="mt-2 text-[length:calc(12.5px*var(--fs,1))] text-slate-300 leading-relaxed">
           {issue.kind === 'duplicate' ? (
             <>
               같은 와인·빈티지·위치가 <b>{issue.rows.length}번</b> 등록돼 있어요:{' '}
@@ -73,13 +73,13 @@ export default function CheckPanel({ issues, acks, acksAvailable, isAdmin, onAck
         </div>
 
         {acked && ack && (
-          <div className="mt-2 inline-flex items-center gap-1 text-[11.5px] text-emerald-300">
+          <div className="mt-2 inline-flex items-center gap-1 text-[length:calc(11.5px*var(--fs,1))] text-emerald-300">
             <Check className="w-3.5 h-3.5" /> {ack.acked_name} 확인 · {fmtTime(ack.acked_at)}
           </div>
         )}
 
         {confirmDel && confirmDel.issue === issue.signature ? (
-          <div className="mt-2.5 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-[12.5px] text-red-100">
+          <div className="mt-2.5 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-[length:calc(12.5px*var(--fs,1))] text-red-100">
             0병인 중복 항목 {emptyCopies.length}개를 지울까요? 재고 수량은 그대로이고, 지운 기록은 이력에 남아요.
             <div className="flex gap-2 mt-2">
               <button type="button" onClick={() => setConfirmDel(null)} className="h-8 px-3 rounded-lg border border-slate-600 text-slate-200">취소</button>
@@ -98,14 +98,14 @@ export default function CheckPanel({ issues, acks, acksAvailable, isAdmin, onAck
           </div>
         ) : (
           <div className="flex flex-wrap gap-1.5 mt-2.5">
-            <button type="button" onClick={() => onOpenRow(row)} className="h-8 px-2.5 rounded-lg border border-slate-700 text-[12.5px] text-slate-200 hover:border-slate-500">
+            <button type="button" onClick={() => onOpenRow(row)} className="h-8 px-2.5 rounded-lg border border-slate-700 text-[length:calc(12.5px*var(--fs,1))] text-slate-200 hover:border-slate-500">
               와인 열기
             </button>
             {canCleanup && !acked && (
               <button
                 type="button"
                 onClick={() => setConfirmDel({ issue: issue.signature })}
-                className="h-8 px-2.5 rounded-lg border border-red-400/30 text-[12.5px] text-red-300 hover:bg-red-400/10 inline-flex items-center gap-1"
+                className="h-8 px-2.5 rounded-lg border border-red-400/30 text-[length:calc(12.5px*var(--fs,1))] text-red-300 hover:bg-red-400/10 inline-flex items-center gap-1"
               >
                 <Trash2 className="w-3.5 h-3.5" /> 0병 중복 지우기
               </button>
@@ -115,7 +115,7 @@ export default function CheckPanel({ issues, acks, acksAvailable, isAdmin, onAck
                 type="button"
                 disabled={!!busy}
                 onClick={() => run(issue.signature, () => onAck(issue))}
-                className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[12.5px] font-semibold inline-flex items-center gap-1 disabled:opacity-40"
+                className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[length:calc(12.5px*var(--fs,1))] font-semibold inline-flex items-center gap-1 disabled:opacity-40"
               >
                 <Check className="w-3.5 h-3.5" /> {busy === issue.signature ? '저장 중…' : '확인 완료'}
               </button>
@@ -125,7 +125,7 @@ export default function CheckPanel({ issues, acks, acksAvailable, isAdmin, onAck
                 type="button"
                 disabled={!!busy}
                 onClick={() => run(issue.signature, () => onUnack(issue.signature))}
-                className="h-8 px-2.5 rounded-lg border border-slate-700 text-[12.5px] text-slate-300 hover:border-slate-500 inline-flex items-center gap-1 disabled:opacity-40"
+                className="h-8 px-2.5 rounded-lg border border-slate-700 text-[length:calc(12.5px*var(--fs,1))] text-slate-300 hover:border-slate-500 inline-flex items-center gap-1 disabled:opacity-40"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> 다시 점검 필요로
               </button>

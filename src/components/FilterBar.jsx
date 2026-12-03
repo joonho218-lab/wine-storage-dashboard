@@ -2,9 +2,9 @@ import { X } from 'lucide-react';
 import { CENTER_GROUP, rackLabel } from '../lib/wine';
 
 const chipBase =
-  'h-8 pl-3 pr-2 rounded-full border text-[12.5px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition';
+  'h-8 pl-3 pr-2 rounded-full border text-[length:calc(12.5px*var(--fs,1))] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition';
 const selectChip =
-  'h-8 pl-3 pr-7 rounded-full border text-[12.5px] whitespace-nowrap shrink-0 appearance-none bg-no-repeat bg-[length:10px] bg-[right_10px_center] focus:outline-none focus:border-wine cursor-pointer';
+  'h-8 pl-3 pr-7 rounded-full border text-[length:calc(12.5px*var(--fs,1))] whitespace-nowrap shrink-0 appearance-none bg-no-repeat bg-[length:10px] bg-[right_10px_center] focus:outline-none focus:border-wine cursor-pointer';
 const caret =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239b9095' stroke-width='1.5'/%3E%3C/svg%3E\")";
 
@@ -59,7 +59,7 @@ export default function FilterBar({
           ))}
         </select>
 
-        <div className={`h-8 pl-3 pr-1 rounded-full border text-[12.5px] inline-flex items-center gap-0.5 shrink-0 ${on(vintageActive)}`}>
+        <div className={`h-8 pl-3 pr-1 rounded-full border text-[length:calc(12.5px*var(--fs,1))] inline-flex items-center gap-0.5 shrink-0 ${on(vintageActive)}`}>
           <span className="mr-0.5">빈티지</span>
           <select
             aria-label="빈티지 시작"

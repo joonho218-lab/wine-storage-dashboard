@@ -12,7 +12,7 @@ function PhotoThumb({ group, small }) {
   return (
     <span
       title={taken ? '현장 사진은 있는데 아직 안 붙였어요' : '사진 없음'}
-      className={`${size} shrink-0 rounded-md border border-dashed grid place-items-center text-center leading-[1.1] ${small ? 'text-[8px]' : 'text-[9px]'} ${
+      className={`${size} shrink-0 rounded-md border border-dashed grid place-items-center text-center leading-[1.1] ${small ? 'text-[length:calc(8px*var(--fs,1))]' : 'text-[length:calc(9px*var(--fs,1))]'} ${
         taken ? 'border-amber-300/60 text-amber-200/90' : 'border-slate-700 text-slate-600'
       }`}
     >
@@ -41,7 +41,7 @@ function VintageChip({ row, onClick, active }) {
     <button
       type="button"
       onClick={onClick}
-      className={`h-6 px-1.5 rounded-md border text-[11px] tabular inline-flex items-center gap-1 whitespace-nowrap transition ${
+      className={`h-6 px-1.5 rounded-md border text-[length:calc(11px*var(--fs,1))] tabular inline-flex items-center gap-1 whitespace-nowrap transition ${
         active ? 'border-gold bg-gold/10' : 'border-slate-750 bg-slate-850 hover:border-slate-600'
       } ${out && !err ? 'opacity-50' : ''}`}
       title={`${row.vintage} · ${rackLabel(row.rack)} · ${row.currentQty}병`}
@@ -82,15 +82,15 @@ export function GroupCards({ groups, onOpen, selectedKey, selectedRowId }) {
           <div className="flex items-start gap-2">
             <PhotoThumb group={g} />
             <div className="min-w-0 flex-1">
-              <div className="text-[14.5px] font-semibold text-slate-100 leading-snug tracking-tight">{g.name}</div>
-              {g.englishName && <div className="text-[12.5px] italic font-serif text-slate-400 truncate">{g.englishName}</div>}
+              <div className="text-[length:calc(14.5px*var(--fs,1))] font-semibold text-slate-100 leading-snug tracking-tight">{g.name}</div>
+              {g.englishName && <div className="text-[length:calc(12.5px*var(--fs,1))] italic font-serif text-slate-400 truncate">{g.englishName}</div>}
             </div>
             <div className="text-right leading-none shrink-0 pl-1">
               <div className={`text-lg font-bold tabular ${g.hasError ? 'text-red-400' : g.totalQty <= 0 ? 'text-red-300' : 'text-slate-100'}`}>{g.totalQty}</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">병</div>
+              <div className="text-[length:calc(10px*var(--fs,1))] text-slate-400 mt-0.5">병</div>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-400 min-w-0">
+          <div className="flex items-center gap-1.5 mt-1.5 text-[length:calc(11px*var(--fs,1))] text-slate-400 min-w-0">
             <Flag country={g.country} />
             <span className="shrink-0">{g.country}</span>
             <span className="text-slate-600">·</span>
@@ -136,8 +136,8 @@ export function GroupTable({ groups, onOpen, selectedKey, selectedRowId, sortBy,
   return (
     <div className="bg-slate-900 border border-slate-750 rounded-2xl overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[13px] border-collapse">
-          <thead className="text-[11.5px] text-slate-400 border-b border-slate-750">
+        <table className="w-full text-left text-[length:calc(13px*var(--fs,1))] border-collapse">
+          <thead className="text-[length:calc(11.5px*var(--fs,1))] text-slate-400 border-b border-slate-750">
             <tr>
               <SortHeader label="와인" value="name" sortBy={sortBy} onSort={onSort} />
               <th className="px-3 py-2.5 font-medium">국가</th>
@@ -162,7 +162,7 @@ export function GroupTable({ groups, onOpen, selectedKey, selectedRowId, sortBy,
                       <PhotoThumb group={g} small />
                       <div className="min-w-0">
                         <div className="font-semibold text-slate-100 truncate">{g.name}</div>
-                        <div className="text-[12px] italic font-serif text-slate-400 truncate">{g.englishName || '—'}</div>
+                        <div className="text-[length:calc(12px*var(--fs,1))] italic font-serif text-slate-400 truncate">{g.englishName || '—'}</div>
                       </div>
                     </div>
                   </td>
@@ -172,7 +172,7 @@ export function GroupTable({ groups, onOpen, selectedKey, selectedRowId, sortBy,
                       {g.country}
                     </span>
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-[12.5px]">
+                  <td className="px-3 py-2 whitespace-nowrap text-[length:calc(12.5px*var(--fs,1))]">
                     <RackText group={g} />
                   </td>
                   <td className="px-3 py-2">

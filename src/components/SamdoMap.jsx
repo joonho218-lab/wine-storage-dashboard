@@ -45,11 +45,11 @@ function WineChip({ row, extra, qty = null, split = false, dim, onOpen }) {
     >
       <span className="flex items-center gap-1.5 min-w-0">
         <PhotoDot status={st} />
-        <span className="truncate text-[11.5px] text-slate-100">{row.name}</span>
-        <span className="shrink-0 text-[10.5px] text-gold tabular">{row.vintage}</span>
-        <span className="shrink-0 text-[10.5px] text-slate-300 tabular">{qty == null && split ? `총 ${here}병` : `${here}병`}</span>
+        <span className="truncate text-[length:calc(11.5px*var(--fs,1))] text-slate-100">{row.name}</span>
+        <span className="shrink-0 text-[length:calc(10.5px*var(--fs,1))] text-gold tabular">{row.vintage}</span>
+        <span className="shrink-0 text-[length:calc(10.5px*var(--fs,1))] text-slate-300 tabular">{qty == null && split ? `총 ${here}병` : `${here}병`}</span>
       </span>
-      {extra && <span className="block pl-3.5 text-[10px] text-slate-500 truncate">{extra}</span>}
+      {extra && <span className="block pl-3.5 text-[length:calc(10px*var(--fs,1))] text-slate-500 truncate">{extra}</span>}
     </button>
   );
 }
@@ -64,13 +64,13 @@ function SectionHead({ title, rows, rack, selectedRack, onSelect }) {
       <button
         type="button"
         onClick={() => onSelect(selected ? '전체' : rack)}
-        className={`text-[13px] font-semibold hover:underline ${selected ? 'text-gold' : 'text-slate-100'}`}
+        className={`text-[length:calc(13px*var(--fs,1))] font-semibold hover:underline ${selected ? 'text-gold' : 'text-slate-100'}`}
         title="누르면 아래 목록이 이 구역으로 걸러져요"
       >
         {title}
       </button>
-      <span className="text-[11px] text-slate-400 tabular">{rows.length}종 · {bottles}병</span>
-      <span className="ml-auto flex items-center gap-2 text-[10.5px] text-slate-400 tabular">
+      <span className="text-[length:calc(11px*var(--fs,1))] text-slate-400 tabular">{rows.length}종 · {bottles}병</span>
+      <span className="ml-auto flex items-center gap-2 text-[length:calc(10.5px*var(--fs,1))] text-slate-400 tabular">
         {['registered', 'taken', 'none'].map((k) => (
           <span key={k} className="flex items-center gap-1"><PhotoDot status={k} />{counts[k]}</span>
         ))}
@@ -127,10 +127,10 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
         <div className="space-y-1.5">
           {[...levels.keys()].sort((a, b) => a - b).map((l) => (
             <div key={l} className="grid grid-cols-[34px_minmax(0,1fr)] gap-1.5 items-start">
-              <div className="text-[10.5px] text-slate-400 pt-1.5 tabular leading-tight">{l}층<span className="block text-slate-500">{levels.get(l).length ? `${sumPlaced(levels.get(l))}병` : ''}</span></div>
+              <div className="text-[length:calc(10.5px*var(--fs,1))] text-slate-400 pt-1.5 tabular leading-tight">{l}층<span className="block text-slate-500">{levels.get(l).length ? `${sumPlaced(levels.get(l))}병` : ''}</span></div>
               <div className="flex flex-wrap gap-1 min-h-[30px] min-w-0 rounded-lg border border-dashed border-slate-800 p-1">
                 {levels.get(l).length === 0
-                  ? <span className="text-[10.5px] text-slate-600 px-1 py-1">비어 있음</span>
+                  ? <span className="text-[length:calc(10.5px*var(--fs,1))] text-slate-600 px-1 py-1">비어 있음</span>
                   : levels.get(l).map(({ row, extra, qty, split }) => (
                     <WineChip key={`${row.id}-${l}`} row={row} extra={extra} qty={qty} split={split} dim={dim(row)} onOpen={onOpenRow} />
                   ))}
@@ -139,14 +139,14 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
           ))}
           {unknown.length > 0 && (
             <div className="grid grid-cols-[34px_minmax(0,1fr)] gap-1.5 items-start">
-              <div className="text-[10.5px] text-slate-500 pt-1.5">층?</div>
+              <div className="text-[length:calc(10.5px*var(--fs,1))] text-slate-500 pt-1.5">층?</div>
               <div className="flex flex-wrap gap-1 min-w-0">
                 {unknown.map(({ row }) => <WineChip key={row.id} row={row} dim={dim(row)} onOpen={onOpenRow} />)}
               </div>
             </div>
           )}
         </div>
-        <p className="mt-1.5 text-[10px] text-slate-500">{TOP_FIRST.includes(section) ? '1층이 맨 위예요.' : '층은 정리표에 적힌 그대로예요.'}</p>
+        <p className="mt-1.5 text-[length:calc(10px*var(--fs,1))] text-slate-500">{TOP_FIRST.includes(section) ? '1층이 맨 위예요.' : '층은 정리표에 적힌 그대로예요.'}</p>
       </div>
     );
   };
@@ -181,14 +181,14 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
             return (
               <div key={k} className="rounded-lg border border-slate-800 p-2 min-w-0">
                 <div className="flex items-baseline gap-2 mb-1.5">
-                  <span className="text-[12px] font-semibold text-slate-200">{k}렉</span>
-                  <span className="text-[10.5px] text-slate-500 tabular">{bottles}병</span>
+                  <span className="text-[length:calc(12px*var(--fs,1))] font-semibold text-slate-200">{k}렉</span>
+                  <span className="text-[length:calc(10.5px*var(--fs,1))] text-slate-500 tabular">{bottles}병</span>
                 </div>
-                {colNums.length === 0 && <p className="text-[10.5px] text-slate-600">비어 있음</p>}
+                {colNums.length === 0 && <p className="text-[length:calc(10.5px*var(--fs,1))] text-slate-600">비어 있음</p>}
                 <div className="space-y-1">
                   {colNums.map((c) => (
                     <div key={c} className="grid grid-cols-[30px_minmax(0,1fr)] gap-1 items-start">
-                      <div className="text-[10.5px] text-slate-400 pt-1.5 tabular">{c}열</div>
+                      <div className="text-[length:calc(10.5px*var(--fs,1))] text-slate-400 pt-1.5 tabular">{c}열</div>
                       <div className="flex flex-wrap gap-1 min-w-0">
                         {cols.get(c).map(({ row: r, qty, split }) => <WineChip key={`${r.id}-${k}${c}`} row={r} qty={qty} split={split} dim={dim(r)} onOpen={onOpenRow} />)}
                       </div>
@@ -202,8 +202,8 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
         {[['앞 바닥', front], ['옆 바닥', side]].map(([label, items]) => items.length > 0 && (
           <div key={label} className="mt-2 rounded-lg border border-slate-800 p-2 min-w-0">
             <div className="flex items-baseline gap-2 mb-1.5">
-              <span className="text-[12px] font-semibold text-slate-200">{label}</span>
-              <span className="text-[10.5px] text-slate-500 tabular">{sumPlaced(items)}병</span>
+              <span className="text-[length:calc(12px*var(--fs,1))] font-semibold text-slate-200">{label}</span>
+              <span className="text-[length:calc(10.5px*var(--fs,1))] text-slate-500 tabular">{sumPlaced(items)}병</span>
             </div>
             <div className="flex flex-wrap gap-1">
               {items.map(({ row: r, qty, extra, split }) => <WineChip key={`${r.id}-${label}`} row={r} qty={qty} split={split} extra={extra} dim={dim(r)} onOpen={onOpenRow} />)}
@@ -212,7 +212,7 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
         ))}
         {unknown.length > 0 && (
           <div className="mt-2 rounded-lg border border-slate-800 p-2 min-w-0">
-            <div className="text-[12px] font-semibold text-slate-200 mb-1.5">위치 메모 없음</div>
+            <div className="text-[length:calc(12px*var(--fs,1))] font-semibold text-slate-200 mb-1.5">위치 메모 없음</div>
             <div className="flex flex-wrap gap-1">
               {unknown.map((r) => <WineChip key={r.id} row={r} dim={dim(r)} onOpen={onOpenRow} />)}
             </div>
@@ -231,27 +231,27 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
   return (
     <section id="rack-map" className="bg-slate-900 border border-slate-750 rounded-2xl p-3 lg:p-4 scroll-mt-20 min-w-0 overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2.5">
-        <h2 className="text-[13px] lg:text-sm font-semibold text-slate-100">삼도빌딩 랙 맵</h2>
-        <div className="inline-flex rounded-lg border border-slate-700 p-0.5 text-[11px]" role="group" aria-label="랙 맵 보기 방식">
+        <h2 className="text-[length:calc(13px*var(--fs,1))] lg:text-sm font-semibold text-slate-100">삼도빌딩 랙 맵</h2>
+        <div className="inline-flex rounded-lg border border-slate-700 p-0.5 text-[length:calc(11px*var(--fs,1))]" role="group" aria-label="랙 맵 보기 방식">
           <button type="button" onClick={() => changeView('flat')} aria-pressed={view === 'flat'} className={`px-2 py-0.5 rounded-md ${view === 'flat' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>평면</button>
           <button type="button" onClick={() => changeView('3d')} aria-pressed={view === '3d'} className={`px-2 py-0.5 rounded-md ${view === '3d' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>3D</button>
         </div>
-        <span className="flex items-center gap-2.5 text-[11px] text-slate-400">
+        <span className="flex items-center gap-2.5 text-[length:calc(11px*var(--fs,1))] text-slate-400">
           {['registered', 'taken', 'none'].map((k) => (
             <span key={k} className="flex items-center gap-1"><PhotoDot status={k} />{DOT_LABEL[k]}</span>
           ))}
         </span>
         {onBulkPhotos && stock.some((r) => photoStatus(r) === 'taken') && (
-          <button type="button" onClick={onBulkPhotos} className="text-[11px] px-2 py-1 rounded-lg border border-amber-300/40 text-amber-200 hover:bg-amber-300/10">
+          <button type="button" onClick={onBulkPhotos} className="text-[length:calc(11px*var(--fs,1))] px-2 py-1 rounded-lg border border-amber-300/40 text-amber-200 hover:bg-amber-300/10">
             노랑 점 와인에 사진 붙이기
           </button>
         )}
-        <label className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+        <label className="ml-auto flex items-center gap-1.5 text-[length:calc(11px*var(--fs,1))] text-slate-300 cursor-pointer">
           <input type="checkbox" checked={onlyNoPhoto} onChange={(e) => setOnlyNoPhoto(e.target.checked)} className="w-3.5 h-3.5 accent-rose-500" />
           사진 없는 와인만 진하게
         </label>
         {selectedRack !== '전체' && (
-          <button type="button" onClick={() => onSelect('전체')} className="text-[11px] text-slate-300 hover:text-white underline underline-offset-2">전체 보기</button>
+          <button type="button" onClick={() => onSelect('전체')} className="text-[length:calc(11px*var(--fs,1))] text-slate-300 hover:text-white underline underline-offset-2">전체 보기</button>
         )}
       </div>
 
@@ -275,11 +275,11 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
               className={`rounded-xl border px-2.5 py-2 text-left transition ${open ? 'border-wine/60 bg-wine/10' : 'border-slate-750 bg-slate-950/50 hover:border-slate-600'}`}
             >
               <span className="flex items-center justify-between gap-1">
-                <span className="text-[12.5px] font-semibold text-slate-100 truncate">{k}</span>
-                <span className="hidden sm:inline text-[10.5px] text-slate-400 shrink-0">{open ? '접기' : '펼치기'}</span>
+                <span className="text-[length:calc(12.5px*var(--fs,1))] font-semibold text-slate-100 truncate">{k}</span>
+                <span className="hidden sm:inline text-[length:calc(10.5px*var(--fs,1))] text-slate-400 shrink-0">{open ? '접기' : '펼치기'}</span>
               </span>
-              <span className="block text-[11px] text-slate-400 tabular">{rows.length}종 · {rows.reduce((t, r) => t + (r.currentQty || 0), 0)}병</span>
-              <span className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-slate-400 tabular">
+              <span className="block text-[length:calc(11px*var(--fs,1))] text-slate-400 tabular">{rows.length}종 · {rows.reduce((t, r) => t + (r.currentQty || 0), 0)}병</span>
+              <span className="mt-0.5 flex items-center gap-1.5 text-[length:calc(10.5px*var(--fs,1))] text-slate-400 tabular">
                 {['registered', 'taken', 'none'].map((c) => <span key={c} className="flex items-center gap-0.5"><PhotoDot status={c} />{counts[c]}</span>)}
               </span>
             </button>
@@ -309,7 +309,7 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
       {unsorted.length > 0 && (
         <div className="mt-2.5 rounded-xl border border-dashed border-slate-700 p-2.5">
           <SectionHead title="구역 미지정" rows={unsorted} rack="삼도빌딩" selectedRack={selectedRack} onSelect={onSelect} />
-          <p className="text-[11px] text-slate-400 leading-relaxed mb-1.5">
+          <p className="text-[length:calc(11px*var(--fs,1))] text-slate-400 leading-relaxed mb-1.5">
             보관위치가 '삼도빌딩'으로만 되어 있는 와인이에요. 와인을 열어 구역을 골라 주세요.
             {unsortedCheck.length > 0 && <> 이 중 <b className="text-amber-200 tabular">{unsortedCheck.length}종</b>은 위치 확인이 필요해요.</>}
           </p>

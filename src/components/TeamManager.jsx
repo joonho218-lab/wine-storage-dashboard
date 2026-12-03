@@ -90,7 +90,7 @@ export default function TeamManager({ me, onClose }) {
   const removed = members.filter(m => !m.active);
   const adminCount = active.filter(m => m.role === 'admin').length;
 
-  const btn = 'h-8 px-2.5 rounded-lg border text-[12.5px] inline-flex items-center gap-1 transition disabled:opacity-40';
+  const btn = 'h-8 px-2.5 rounded-lg border text-[length:calc(12.5px*var(--fs,1))] inline-flex items-center gap-1 transition disabled:opacity-40';
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
@@ -137,7 +137,7 @@ export default function TeamManager({ me, onClose }) {
                       role="radio"
                       aria-checked={newRole === r}
                       onClick={() => setNewRole(r)}
-                      className={`px-3 rounded-[10px] text-[13px] ${newRole === r ? 'bg-slate-700 text-white font-semibold' : 'text-slate-400'}`}
+                      className={`px-3 rounded-[10px] text-[length:calc(13px*var(--fs,1))] ${newRole === r ? 'bg-slate-700 text-white font-semibold' : 'text-slate-400'}`}
                     >
                       {ROLE_LABEL[r]}
                     </button>
@@ -152,7 +152,7 @@ export default function TeamManager({ me, onClose }) {
                 </button>
               </div>
             </div>
-            <p className="text-[11.5px] text-slate-500 leading-relaxed">
+            <p className="text-[length:calc(11.5px*var(--fs,1))] text-slate-500 leading-relaxed">
               추가하면 임시 비밀번호가 한 번만 표시돼요. 팀원이 처음 로그인할 때 자기 비밀번호로 바꿔요.
               관리자는 팀원 관리·엑셀 일괄 변경·초기화도 할 수 있어요.
             </p>
@@ -169,14 +169,14 @@ export default function TeamManager({ me, onClose }) {
                 <dd className="font-mono select-all break-all">{credential.password}</dd>
               </dl>
               <div className="flex items-center gap-2 mt-3">
-                <button type="button" onClick={copyCredential} className="h-9 px-3 rounded-lg bg-slate-100 text-slate-950 text-[13px] font-semibold inline-flex items-center gap-1">
+                <button type="button" onClick={copyCredential} className="h-9 px-3 rounded-lg bg-slate-100 text-slate-950 text-[length:calc(13px*var(--fs,1))] font-semibold inline-flex items-center gap-1">
                   {copied ? <><Check className="w-4 h-4" /> 복사됨</> : '안내 문구 복사'}
                 </button>
-                <button type="button" onClick={() => setCredential(null)} className="h-9 px-3 rounded-lg border border-slate-600 text-[13px] text-slate-300">
+                <button type="button" onClick={() => setCredential(null)} className="h-9 px-3 rounded-lg border border-slate-600 text-[length:calc(13px*var(--fs,1))] text-slate-300">
                   전달했어요
                 </button>
               </div>
-              <p className="text-[11.5px] text-slate-400 mt-2.5">이 창을 닫으면 다시 볼 수 없어요. 카톡 등으로 본인에게만 전달해 주세요.</p>
+              <p className="text-[length:calc(11.5px*var(--fs,1))] text-slate-400 mt-2.5">이 창을 닫으면 다시 볼 수 없어요. 카톡 등으로 본인에게만 전달해 주세요.</p>
             </div>
           )}
 
@@ -197,10 +197,10 @@ export default function TeamManager({ me, onClose }) {
                   return (
                     <li key={person.user_id} className="py-3">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-[15px]">{person.display_name}</span>
-                        <span className={`text-[11px] px-1.5 rounded-md ${person.role === 'admin' ? 'bg-gold/15 text-gold' : 'bg-slate-800 text-slate-300'}`}>{ROLE_LABEL[person.role]}</span>
-                        {isMe && <span className="text-[11px] text-slate-500">나</span>}
-                        {person.needs_password_change && <span className="text-[11px] text-amber-300">첫 로그인 전</span>}
+                        <span className="font-semibold text-[length:calc(15px*var(--fs,1))]">{person.display_name}</span>
+                        <span className={`text-[length:calc(11px*var(--fs,1))] px-1.5 rounded-md ${person.role === 'admin' ? 'bg-gold/15 text-gold' : 'bg-slate-800 text-slate-300'}`}>{ROLE_LABEL[person.role]}</span>
+                        {isMe && <span className="text-[length:calc(11px*var(--fs,1))] text-slate-500">나</span>}
+                        {person.needs_password_change && <span className="text-[length:calc(11px*var(--fs,1))] text-amber-300">첫 로그인 전</span>}
                       </div>
                       {!isMe && !asking && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
@@ -228,11 +228,11 @@ export default function TeamManager({ me, onClose }) {
                           >
                             <Trash2 className="w-3.5 h-3.5" /> 삭제
                           </button>
-                          {busy && <span className="text-[12px] text-slate-400 self-center">처리 중…</span>}
+                          {busy && <span className="text-[length:calc(12px*var(--fs,1))] text-slate-400 self-center">처리 중…</span>}
                         </div>
                       )}
                       {asking && (
-                        <div className="mt-2 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-[13px]">
+                        <div className="mt-2 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-[length:calc(13px*var(--fs,1))]">
                           <p className="text-red-100">{person.display_name}님을 삭제할까요? 바로 로그인할 수 없게 되고, 이미 남긴 이력의 이름은 그대로 남아요.</p>
                           <div className="flex gap-2 mt-2.5">
                             <button type="button" onClick={() => setConfirmDelete('')} className="h-8 px-3 rounded-lg border border-slate-600 text-slate-200">취소</button>
@@ -268,7 +268,7 @@ export default function TeamManager({ me, onClose }) {
                   {removed.map(person => (
                     <li key={person.user_id} className="py-2.5 flex items-center gap-2">
                       <span className="text-slate-400 line-through decoration-slate-600">{person.display_name}</span>
-                      <span className="text-[11px] text-slate-500">{ROLE_LABEL[person.role]}</span>
+                      <span className="text-[length:calc(11px*var(--fs,1))] text-slate-500">{ROLE_LABEL[person.role]}</span>
                       <button
                         type="button"
                         disabled={!!busyId}

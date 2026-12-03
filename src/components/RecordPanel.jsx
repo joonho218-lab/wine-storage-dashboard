@@ -132,7 +132,7 @@ export default function RecordPanel({
             <button
               type="button"
               onClick={() => onEditEnglish(row)}
-              className="block text-left text-[13px] italic font-serif text-slate-400 hover:text-wine-light leading-snug mt-0.5"
+              className="block text-left text-[length:calc(13px*var(--fs,1))] italic font-serif text-slate-400 hover:text-wine-light leading-snug mt-0.5"
             >
               {group.englishName || '+ 영문명 입력'}
             </button>
@@ -169,7 +169,7 @@ export default function RecordPanel({
                 type="button"
                 onClick={() => onSelectRow(r.id)}
                 aria-pressed={active}
-                className={`min-h-[44px] px-2 py-1.5 rounded-xl border text-[13.5px] tabular flex flex-col items-center justify-center leading-tight transition ${
+                className={`min-h-[44px] px-2 py-1.5 rounded-xl border text-[length:calc(13.5px*var(--fs,1))] tabular flex flex-col items-center justify-center leading-tight transition ${
                   active ? 'border-gold bg-gold/10 text-slate-100' : 'border-slate-750 bg-slate-900 text-slate-300 hover:border-slate-600'
                 }`}
               >
@@ -177,7 +177,7 @@ export default function RecordPanel({
                   <b className="text-gold font-semibold">{r.vintage}</b>{' '}
                   <span className={r.currentQty < 0 ? 'text-red-400 font-semibold' : ''}>{r.currentQty}병</span>
                 </span>
-                {showRackOnVintage && <span className="text-[10.5px] text-slate-500">{rackLabel(r.rack)}</span>}
+                {showRackOnVintage && <span className="text-[length:calc(10.5px*var(--fs,1))] text-slate-500">{rackLabel(r.rack)}</span>}
               </button>
             );
           })}
@@ -185,7 +185,7 @@ export default function RecordPanel({
         <button
           type="button"
           onClick={() => onEditVintage(row)}
-          className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] text-slate-500 hover:text-slate-300"
+          className="mt-1.5 inline-flex items-center gap-1 text-[length:calc(11.5px*var(--fs,1))] text-slate-500 hover:text-slate-300"
         >
           <Edit3 className="w-3 h-3" /> {row.vintage} 빈티지 표기 수정
         </button>
@@ -242,12 +242,12 @@ export default function RecordPanel({
                     disabled={empty}
                     onClick={() => setBox(box === b.no && boxes.length > 1 ? '' : b.no)}
                     aria-pressed={box === b.no}
-                    className={`min-h-[40px] px-2.5 rounded-xl border text-[12.5px] tabular flex flex-col items-center justify-center leading-tight transition disabled:opacity-35 ${
+                    className={`min-h-[40px] px-2.5 rounded-xl border text-[length:calc(12.5px*var(--fs,1))] tabular flex flex-col items-center justify-center leading-tight transition disabled:opacity-35 ${
                       box === b.no ? 'border-gold bg-gold/10 text-slate-100' : 'border-slate-750 bg-slate-900 text-slate-300 hover:border-slate-600'
                     }`}
                   >
                     <span><b className="font-semibold">박스 {b.no}</b> {b.qty != null ? `${b.qty}병` : '?병'}</span>
-                    {b.level != null && <span className="text-[10px] text-slate-500">{b.level}층</span>}
+                    {b.level != null && <span className="text-[length:calc(10px*var(--fs,1))] text-slate-500">{b.level}층</span>}
                   </button>
                 );
               })}
@@ -256,19 +256,19 @@ export default function RecordPanel({
                   type="button"
                   onClick={() => setBox(box === '모름' ? '' : '모름')}
                   aria-pressed={box === '모름'}
-                  className={`min-h-[40px] px-2.5 rounded-xl border text-[12px] transition ${box === '모름' ? 'border-slate-400 bg-slate-800 text-slate-100' : 'border-dashed border-slate-700 text-slate-400 hover:border-slate-500'}`}
+                  className={`min-h-[40px] px-2.5 rounded-xl border text-[length:calc(12px*var(--fs,1))] transition ${box === '모름' ? 'border-slate-400 bg-slate-800 text-slate-100' : 'border-dashed border-slate-700 text-slate-400 hover:border-slate-500'}`}
                 >
                   박스 모름
                 </button>
               )}
             </div>
             {boxSum != null && boxSum !== current && (
-              <p className="mt-1.5 text-[11.5px] text-amber-200">
+              <p className="mt-1.5 text-[length:calc(11.5px*var(--fs,1))] text-amber-200">
                 박스 합계({boxSum}병)와 재고({current}병)가 달라요.{' '}
                 <button type="button" onClick={() => onEditNote(row)} className="underline underline-offset-2">메모에서 박스 병 수 고치기</button>
               </p>
             )}
-            {needBox && <p className="mt-1.5 text-[11.5px] text-slate-400">박스를 고르면 그 박스의 병 수도 같이 바뀌어요. 모르면 '박스 모름'을 눌러 주세요.</p>}
+            {needBox && <p className="mt-1.5 text-[length:calc(11.5px*var(--fs,1))] text-slate-400">박스를 고르면 그 박스의 병 수도 같이 바뀌어요. 모르면 '박스 모름'을 눌러 주세요.</p>}
           </>
         )}
 
@@ -294,7 +294,7 @@ export default function RecordPanel({
               aria-label="수량"
               className="w-16 bg-transparent text-center text-2xl font-bold tabular text-slate-100 focus:outline-none"
             />
-            <div className={`text-[11.5px] tabular -mt-0.5 ${outBlocked ? 'text-red-300' : 'text-slate-400'}`}>
+            <div className={`text-[length:calc(11.5px*var(--fs,1))] tabular -mt-0.5 ${outBlocked ? 'text-red-300' : 'text-slate-400'}`}>
               {boxShort
                 ? `박스 ${pickedBox.no}에는 ${pickedBox.qty}병뿐이에요`
                 : outBlocked
@@ -318,7 +318,7 @@ export default function RecordPanel({
         {/* 사용처 */}
         <div className="flex items-center justify-between mt-4 mb-2 text-xs text-slate-400">
           <span>{type === 'out' ? '사용처 / 인수자' : '입고 사유'}</span>
-          <span className="text-[11px] text-slate-500">이력에 함께 저장돼요</span>
+          <span className="text-[length:calc(11px*var(--fs,1))] text-slate-500">이력에 함께 저장돼요</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {purposes.map((p) => (
@@ -327,7 +327,7 @@ export default function RecordPanel({
               type="button"
               onClick={() => setPurpose(purpose === p ? '' : p)}
               aria-pressed={purpose === p}
-              className={`h-8 px-3 rounded-full border text-[12.5px] transition ${
+              className={`h-8 px-3 rounded-full border text-[length:calc(12.5px*var(--fs,1))] transition ${
                 purpose === p ? 'border-wine/60 bg-wine/15 text-rose-100' : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
               }`}
             >
@@ -350,7 +350,7 @@ export default function RecordPanel({
           type="button"
           onClick={submit}
           disabled={saving || outBlocked || needBox}
-          className={`mt-4 w-full h-12 rounded-2xl text-[15px] font-bold text-white transition disabled:opacity-50 ${
+          className={`mt-4 w-full h-12 rounded-2xl text-[length:calc(15px*var(--fs,1))] font-bold text-white transition disabled:opacity-50 ${
             type === 'out' ? 'bg-wine hover:bg-rose-600 shadow-lg shadow-wine/30' : 'bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-900/40'
           }`}
         >
@@ -373,10 +373,10 @@ export default function RecordPanel({
                 const isIn = String(l.changeType).includes('입고') || String(l.changeType).includes('등록');
                 const isOut = String(l.changeType).includes('출고');
                 return (
-                  <li key={l.logId} className="flex items-center gap-2 text-[12.5px] text-slate-300 py-0.5">
+                  <li key={l.logId} className="flex items-center gap-2 text-[length:calc(12.5px*var(--fs,1))] text-slate-300 py-0.5">
                     <span className="text-slate-500 tabular w-10 shrink-0">{String(l.time || '').slice(5, 10).replace('-', '.')}</span>
                     <span
-                      className={`text-[10.5px] px-1.5 rounded-md shrink-0 ${
+                      className={`text-[length:calc(10.5px*var(--fs,1))] px-1.5 rounded-md shrink-0 ${
                         isIn ? 'bg-emerald-500/15 text-emerald-300' : isOut ? 'bg-wine/15 text-rose-300' : 'bg-slate-800 text-slate-300'
                       }`}
                     >
@@ -398,7 +398,7 @@ export default function RecordPanel({
           <button
             type="button"
             onClick={() => onEditImage(row)}
-            className="h-9 rounded-full border border-slate-700 text-[12.5px] text-slate-300 hover:border-slate-500 inline-flex items-center justify-center gap-1.5"
+            className="h-9 rounded-full border border-slate-700 text-[length:calc(12.5px*var(--fs,1))] text-slate-300 hover:border-slate-500 inline-flex items-center justify-center gap-1.5"
           >
             <Camera className="w-3.5 h-3.5" /> 사진 {row.customImage ? '변경' : '추가'}
           </button>
@@ -406,7 +406,7 @@ export default function RecordPanel({
             href={vivinoSearchUrl(row)}
             target="_blank"
             rel="noreferrer"
-            className="h-9 rounded-full border border-slate-700 text-[12.5px] text-slate-300 hover:border-slate-500 inline-flex items-center justify-center gap-1.5"
+            className="h-9 rounded-full border border-slate-700 text-[length:calc(12.5px*var(--fs,1))] text-slate-300 hover:border-slate-500 inline-flex items-center justify-center gap-1.5"
           >
             Vivino 평점 <ExternalLink className="w-3.5 h-3.5" />
           </a>

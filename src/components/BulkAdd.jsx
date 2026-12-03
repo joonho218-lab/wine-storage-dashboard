@@ -67,7 +67,7 @@ export default function BulkAdd({ racks, defaultRack, onClose, onSubmit, initial
             onChange={(e) => setText(e.target.value)}
             rows={6}
             placeholder={'에세조\t2017\t2\n샤또 라뚜르\t1997\t6\n(탭 대신 " / " 로 나눠도 돼요: 도미누스 / 1992 / 1 / 미국 / Dominus)'}
-            className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-[13px] text-white font-mono placeholder-slate-600 focus:outline-none focus:border-rose-500"
+            className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-[length:calc(13px*var(--fs,1))] text-white font-mono placeholder-slate-600 focus:outline-none focus:border-rose-500"
           />
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
@@ -88,7 +88,7 @@ export default function BulkAdd({ racks, defaultRack, onClose, onSubmit, initial
           )}
           {rows.length > 0 && (
             <div className="rounded-xl border border-slate-800 overflow-hidden">
-              <table className="w-full text-[12.5px]">
+              <table className="w-full text-[length:calc(12.5px*var(--fs,1))]">
                 <thead className="bg-slate-850 text-slate-400">
                   <tr><th className="text-left px-2.5 py-1.5 font-medium">와인명</th><th className="px-2 font-medium">빈티지</th><th className="px-2 font-medium">수량</th><th className="px-2 font-medium hidden sm:table-cell">원산지</th></tr>
                 </thead>
@@ -100,8 +100,8 @@ export default function BulkAdd({ racks, defaultRack, onClose, onSubmit, initial
                           {images[`${r.name}__${r.vintage}`] && <img src={images[`${r.name}__${r.vintage}`]} alt="" className="w-7 h-10 object-cover rounded border border-slate-700 shrink-0" />}
                           <div className="min-w-0">
                         {r.name}
-                        {r.englishName && <div className="text-[11px] italic font-serif text-slate-500">{r.englishName}</div>}
-                        {r.mergedLines > 1 && <div className="text-[11px] text-amber-300">같은 줄 {r.mergedLines}개를 합쳤어요</div>}
+                        {r.englishName && <div className="text-[length:calc(11px*var(--fs,1))] italic font-serif text-slate-500">{r.englishName}</div>}
+                        {r.mergedLines > 1 && <div className="text-[length:calc(11px*var(--fs,1))] text-amber-300">같은 줄 {r.mergedLines}개를 합쳤어요</div>}
                           </div>
                         </div>
                       </td>
