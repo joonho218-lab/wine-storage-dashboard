@@ -27,7 +27,7 @@ import { MoreIcon, InOutIcon, ListIcon } from './components/icons';
 import {
   WALL_RACKS, CENTER_RACKS, rackMatches, rackLabel, vintageNumber,
   buildGroups, sortGroups, groupKeyOf,
-  FLOORS, FLOOR_IDS, FLOOR4_RACK, SAMDO_RACK, SAMDO_OUT_RACK, floorOf, floorLabel, floorRack, sameSite,
+  FLOORS, FLOOR_IDS, FLOOR4_RACK, FLOOR5_RACK, FLOOR7_RACK, SAMDO_RACK, SAMDO_OUT_RACK, floorOf, floorLabel, floorRack, sameSite,
 } from './lib/wine';
 
 function useMediaQuery(query) {
@@ -45,7 +45,7 @@ function useMediaQuery(query) {
 const COMMON_RACKS = [
   ...Array.from({ length: 27 }, (_, i) => `${i + 1}번랙`),
   '중앙랙(1번줄)', '중앙랙(2번줄)', '중앙랙(3번줄)', '중앙랙(4번줄)', '중앙랙(5번줄)', '중앙랙(6번줄)',
-  '1번랙(천장)', '4,7번랙(천장)', '샴페인박스(1)', '샴페인박스(2)', '나라셀러박스', '삼도빌딩박스', FLOOR4_RACK, SAMDO_RACK, '직접입력'
+  '1번랙(천장)', '4,7번랙(천장)', '샴페인박스(1)', '샴페인박스(2)', '나라셀러박스', '삼도빌딩박스', FLOOR4_RACK, FLOOR5_RACK, FLOOR7_RACK, SAMDO_RACK, '직접입력'
 ];
 // 4층 탭에서는 4층 셀러를 맨 앞에 보여줘요
 // 2층 밖 장소 탭에서는 그 장소 위치를 맨 앞에 보여줘요
@@ -926,10 +926,10 @@ export default function App({ member }) {
         };
       });
 
-      // 2층 창고만 덮어써요. 4층 셀러 와인은 그대로 둬요.
-      // 2층 창고만 덮어써요 (4층 셀러 · 삼도빌딩 와인은 그대로)
+      // 2층 창고만 덮어써요 (4층 · 5층 · 7층 · 삼도빌딩 와인은 그대로)
       const { error: deleteError } = await supabase.from('wines').delete().neq('id', 0)
-        .not('rack', 'like', '4층%').neq('rack', SAMDO_RACK).not('rack', 'like', `${SAMDO_RACK} %`);
+        .not('rack', 'like', '4층%').not('rack', 'like', '5층%').not('rack', 'like', '7층%')
+        .neq('rack', SAMDO_RACK).not('rack', 'like', `${SAMDO_RACK} %`);
       if (deleteError) throw deleteError;
       const { error: insertError } = await supabase.from('wines').insert(defaultList);
       if (insertError) throw insertError;
@@ -1642,7 +1642,7 @@ export default function App({ member }) {
           >
             <MoreIcon />
           </button>
-          <div className="basis-full grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 mt-1 rounded-xl bg-slate-900 border border-slate-750" role="tablist" aria-label="보관 장소">
+          <div className="basis-full grid grid-cols-3 sm:grid-cols-6 gap-1 p-1 mt-1 rounded-xl bg-slate-900 border border-slate-750" role="tablist" aria-label="보관 장소">
             {FLOORS.map(f => (
               <button
                 key={f.id}
@@ -1650,10 +1650,10 @@ export default function App({ member }) {
                 role="tab"
                 aria-selected={floor === f.id}
                 onClick={() => switchFloor(f.id)}
-                className={`h-9 rounded-lg text-[13.5px] font-semibold flex items-center justify-center gap-1.5 transition ${floor === f.id ? 'bg-wine text-white shadow' : 'text-slate-400'}`}
+                className={`h-11 min-w-0 px-1 rounded-lg text-[12.5px] font-semibold flex flex-col items-center justify-center leading-tight transition ${floor === f.id ? 'bg-wine text-white shadow' : 'text-slate-400'}`}
               >
-                {f.short}
-                <span className={`text-[11px] font-normal tabular ${floor === f.id ? 'text-rose-100' : 'text-slate-500'}`}>{floorCounts[f.id].toLocaleString()}병</span>
+                <span className="truncate max-w-full">{f.short}</span>
+                <span className={`text-[10.5px] font-normal tabular ${floor === f.id ? 'text-rose-100' : 'text-slate-500'}`}>{floorCounts[f.id].toLocaleString()}병</span>
               </button>
             ))}
           </div>
