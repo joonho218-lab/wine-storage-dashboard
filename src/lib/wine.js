@@ -144,21 +144,21 @@ export function vivinoSearchUrl(item) {
 // ── 보관 장소 구분 ──
 // DB 구조는 그대로, 보관위치 값으로 장소를 나눠요.
 //  · 4층 식당 셀러: 위치가 '4층'으로 시작 (예: '4층 셀러')
-//  · 5층 · 7층: 위치가 '5층' · '7층'으로 시작 (예: '5층', '7층 회의실')
+//  · 5층 와인셀러 · 7층 와인셀러: 위치가 '5층' · '7층'으로 시작 (예: '5층 와인셀러', '7층')
 //  · 삼도빌딩: 위치가 '삼도빌딩' 이거나 '삼도빌딩 '으로 시작 (예: '삼도빌딩 A선반')
 //    ※ 기존 '삼도빌딩박스'는 2층 창고에 있는 박스라 2층으로 둬요.
 //  · 나머지는 모두 2층 와인창고
 export const FLOOR4_RACK = '4층 셀러';
-export const FLOOR5_RACK = '5층';
-export const FLOOR7_RACK = '7층';
+export const FLOOR5_RACK = '5층 와인셀러';
+export const FLOOR7_RACK = '7층 와인셀러';
 export const SAMDO_RACK = '삼도빌딩';
 // 삼도빌딩 정리표에 없거나 위치가 비어 있던 와인 (재고가 없을 수 있어 따로 모아 둬요)
 export const SAMDO_OUT_RACK = '삼도빌딩 재고없음';
 export const FLOORS = [
   { id: '2F', label: '2층 와인창고', short: '2층 창고', rack: '1번랙' },
   { id: '4F', label: '4층 식당 셀러', short: '4층 식당', rack: FLOOR4_RACK },
-  { id: '5F', label: '5층', short: '5층', rack: FLOOR5_RACK },
-  { id: '7F', label: '7층', short: '7층', rack: FLOOR7_RACK },
+  { id: '5F', label: '5층 와인셀러', short: '5층 셀러', rack: FLOOR5_RACK },
+  { id: '7F', label: '7층 와인셀러', short: '7층 셀러', rack: FLOOR7_RACK },
   { id: 'SD', label: '삼도빌딩', short: '삼도빌딩', rack: SAMDO_RACK },
   { id: 'SDX', label: '삼도빌딩 재고없음', short: '삼도 재고없음', rack: SAMDO_OUT_RACK },
 ];
