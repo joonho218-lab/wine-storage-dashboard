@@ -6,7 +6,7 @@ import {
   ExternalLink, Plus,
   Grid3X3, History, RotateCcw, X, Camera, RefreshCw,
   PlusCircle, Trash2,
-  Edit3, MapPin, AlertCircle, AlertTriangle
+  Edit3, MapPin, AlertCircle, AlertTriangle, FileSpreadsheet
 } from 'lucide-react';
 import RackMap from './components/RackMap';
 import SamdoMap from './components/SamdoMap';
@@ -17,6 +17,7 @@ import { GroupCards, GroupTable } from './components/WineList';
 import SyncReview from './components/SyncReview';
 import CheckPanel from './components/CheckPanel';
 import BulkAdd from './components/BulkAdd';
+import TemplateImport from './components/TemplateImport';
 import EnglishBulkEdit from './components/EnglishBulkEdit';
 import { scanWinePhotos, matchExisting, MAX_SCAN_PHOTOS } from './lib/labelScan';
 import { findIssues } from './lib/checks';
@@ -376,6 +377,7 @@ export default function App({ member }) {
     try { const v = localStorage.getItem('wine.floor'); return FLOOR_IDS.includes(v) ? v : '2F'; } catch { return '2F'; }
   });
   const [showBulkAdd, setShowBulkAdd] = useState(false);
+  const [showTemplateImport, setShowTemplateImport] = useState(false);
   const [showEnglishBulk, setShowEnglishBulk] = useState(false);
   const [showPhotoBulk, setShowPhotoBulk] = useState(false);
   const [bulkPrefill, setBulkPrefill] = useState(null); // 사진 목록 인식 결과로 채운 붙여넣기 내용
@@ -809,6 +811,51 @@ export default function App({ member }) {
     setShowBulkAdd(false);
     setShowAddModal(false);
     showToast(`${records.length}종 · ${records.reduce((s, r) => s + r.current_qty, 0)}병을 등록했어요`);
+  };
+
+  // 엑셀 양식으로 등록: 새 와인은 한 번에 등록, 같은 위치에 이미 있는 와인은 수량을 더해요(입고 기록 · 박스 병 수도).
+  const handleTemplateImport = async ({ newRows, addRows }) => {
+    const enByName = new Map();
+    const countryByName = new Map();
+    stockData.forEach(w => {
+      if (w.englishName && !enByName.has(w.name)) enByName.set(w.name, w.englishName);
+      if (w.country && !countryByName.has(w.name)) countryByName.set(w.name, w.country);
+    });
+    const base = Date.now() * 1000;
+    const records = newRows.map((r, i) => ({
+      id: base + i,
+      country: r.country || countryByName.get(r.name) || '기타',
+      name: r.name,
+      english_name: r.english || enByName.get(r.name) || getWineEnglishName(r.name),
+      vintage: r.vintage,
+      rack: r.rack,
+      in_qty: r.qty,
+      out_qty: 0,
+      current_qty: r.qty,
+      status: '정상',
+      note: r.note,
+      custom_image: null,
+    }));
+    if (records.length) {
+      const { error } = await supabase.from('wines').insert(records);
+      if (error) throw new Error('등록하지 못했어요: ' + error.message);
+    }
+    let added = 0;
+    const failed = [];
+    for (const { row, target } of addRows) {
+      const prevNote = target.note || '';
+      let note = prevNote;
+      row.boxes.forEach(b => {
+        const next = adjustBoxInNote(note, b.no, b.qty);
+        note = next != null ? next : [note, `박스 ${b.no}(${b.qty})`].filter(Boolean).join(' · ');
+      });
+      if (row.note && !note.includes(row.note)) note = [note, row.note].filter(Boolean).join(' · ');
+      const ok = await handleQtyChange(target.id, row.qty, '입고 · 엑셀 양식', note !== prevNote ? { prev: prevNote, next: note } : null);
+      if (ok) added += 1; else failed.push(`${row.name} ${row.vintage}`);
+    }
+    setShowTemplateImport(false);
+    const bottles = records.reduce((s, r) => s + r.current_qty, 0);
+    showToast(`새로 ${records.length}종 · ${bottles}병 등록${addRows.length ? `, ${added}종 수량 더함` : ''}${failed.length ? ` (못 더한 와인: ${failed.join(', ')})` : ''}`);
   };
 
   // 영문명 한꺼번에 고치기 (관리자). 와인명마다 한 번씩 저장해서 이력도 와인마다 남아요.
@@ -1594,6 +1641,9 @@ export default function App({ member }) {
           <button type="button" className={navItem} onClick={() => setShowAddModal(true)}>
             <Plus className="w-[17px] h-[17px]" /> 와인 추가
           </button>
+          <button type="button" className={navItem} onClick={() => setShowTemplateImport(true)}>
+            <FileSpreadsheet className="w-[17px] h-[17px]" /> 엑셀 양식으로 등록
+          </button>
           <button type="button" className={navItem} onClick={handleDownloadExcel}>
             <Download className="w-[17px] h-[17px]" /> 엑셀 다운로드
           </button>
@@ -1966,6 +2016,7 @@ export default function App({ member }) {
             <div className="space-y-1 pb-4">
               {[
                 { icon: Plus, label: '와인 추가', onClick: () => setShowAddModal(true) },
+                { icon: FileSpreadsheet, label: '엑셀 양식으로 등록', onClick: () => setShowTemplateImport(true) },
                 { icon: PlusCircle, label: '여러 와인 한 번에 등록', onClick: () => setShowBulkAdd(true) },
                 { icon: Download, label: '엑셀 다운로드', onClick: handleDownloadExcel },
                 { icon: Upload, label: '새 엑셀 올리기', onClick: () => isAdmin ? fileInputRef.current?.click() : alert('엑셀 일괄 변경은 관리자만 할 수 있어요.') },
@@ -2434,6 +2485,9 @@ export default function App({ member }) {
               <button type="button" onClick={() => setShowBulkAdd(true)} className="w-full rounded-xl border border-dashed border-slate-600 px-3 py-2.5 text-left text-[12.5px] text-slate-300 hover:border-rose-400/60 hover:text-white">
                 <b className="text-slate-100">여러 와인 한 번에 등록</b> · 엑셀이나 목록을 복사해 붙여넣기 ›
               </button>
+              <button type="button" onClick={() => { setShowAddModal(false); setShowTemplateImport(true); }} className="w-full rounded-xl border border-dashed border-slate-600 px-3 py-2.5 text-left text-[12.5px] text-slate-300 hover:border-rose-400/60 hover:text-white">
+                <b className="text-slate-100">엑셀 양식으로 등록</b> · 양식을 내려받아 적고 올리기 ›
+              </button>
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">와인명 (한글) *</label>
                 <input
@@ -2505,6 +2559,19 @@ export default function App({ member }) {
           notice={bulkPrefill?.notice || ''}
           onClose={() => { setShowBulkAdd(false); setBulkPrefill(null); }}
           onSubmit={async (args) => { await handleBulkAdd(args); setBulkPrefill(null); }}
+        />
+      )}
+
+      {showTemplateImport && (
+        <TemplateImport
+          floor={floor}
+          placeLabel={floorLabel(floor)}
+          racks={racksFor(floor)}
+          defaultRack={floorRack(floor)}
+          stock={floorStock}
+          XLSX={XLSX}
+          onClose={() => setShowTemplateImport(false)}
+          onSubmit={handleTemplateImport}
         />
       )}
 
