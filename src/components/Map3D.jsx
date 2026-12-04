@@ -65,11 +65,11 @@ export function Unit({ u, stateOf, onPick }) {
 
 // units: 배치된 유닛(ux·uy·w·d·h·spots…), W·D: 바닥 크기, focus: [[이름, 유닛 id 목록 | null]]
 // pickedExtra(spot): 고른 칸 아래에 덧붙일 버튼 등
-export default function Map3D({ units, W, D, focus, matchIds, onOpenRow, hint = '끌어서 돌리기 · 휠(두 손가락)로 확대 · 상자를 누르면 와인 보기 · 배치는 추정이에요', pickedExtra }) {
+export default function Map3D({ units, W, D, focus, matchIds, onOpenRow, hint = '한 손가락: 돌리기 · 두 손가락: 확대·이동 · 휠로 확대 · 상자를 누르면 와인 보기', pickedExtra }) {
   const [picked, setPicked] = useState(null);
   const wrapRef = useRef(null);
   const worldRef = useRef(null);
-  const view = useRef({ rot: -18, tilt: 60, zoom: 1, fit: 1, fx: null, fy: null });
+  const view = useRef({ rot: -18, tilt: 60, zoom: 1, fit: 1, fx: null, fy: null, panX: 0, panY: 0 });
   const [focusId, setFocusId] = useState('전체');
   const drag = useRef(null);
 
@@ -79,7 +79,8 @@ export default function Map3D({ units, W, D, focus, matchIds, onOpenRow, hint = 
       // 확대할 곳(fx·fy)을 화면 가운데로 옮겨요
       const tx = v.fx == null ? 0 : W / 2 - v.fx;
       const ty = v.fy == null ? 0 : D / 2 - v.fy;
-      worldRef.current.style.transform = `translate(-50%, -50%) scale(${v.fit * v.zoom}) rotateX(${v.tilt}deg) rotateZ(${v.rot}deg) translate3d(${tx}px, ${ty}px, 0)`;
+      // panX·panY: 두 손가락(또는 마우스 오른쪽 버튼)으로 옮긴 만큼 화면에서 이동
+      worldRef.current.style.transform = `translate(calc(-50% + ${v.panX}px), calc(-50% + ${v.panY}px)) scale(${v.fit * v.zoom}) rotateX(${v.tilt}deg) rotateZ(${v.rot}deg) translate3d(${tx}px, ${ty}px, 0)`;
     }
   };
 
@@ -113,49 +114,101 @@ export default function Map3D({ units, W, D, focus, matchIds, onOpenRow, hint = 
     return () => el.removeEventListener('wheel', onWheel);
   }, [W, D]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 손가락 두 개로 벌리면 확대 (휴대폰)
-  const touches = useRef(new Map());
-  const pinch = useRef(null);
-  const pinchDist = () => {
-    const [a, b] = [...touches.current.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y) || 1;
-  };
+  // ── 손가락(터치) ──
+  // 한 손가락: 좌우로 돌리기 · 위아래로 기울이기 / 두 손가락: 벌리고 오므려 확대·축소, 같이 움직여 이동
+  // 휴대폰 브라우저가 이 동작을 가져가지 않게 3D 맵 안에서는 직접 처리해요 (touch-action: none + preventDefault)
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const t = { mode: null, x: 0, y: 0, moved: false, dist: 1, zoom: 1, mx: 0, my: 0, px: 0, py: 0 };
+    const two = (e) => {
+      const [a, b] = [e.touches[0], e.touches[1]];
+      return { dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, mx: (a.clientX + b.clientX) / 2, my: (a.clientY + b.clientY) / 2 };
+    };
+    const startOne = (touch) => { t.mode = 'rotate'; t.x = touch.clientX; t.y = touch.clientY; };
+    const startTwo = (e) => {
+      const g = two(e); const v = view.current;
+      Object.assign(t, { mode: 'pinch', dist: g.dist, zoom: v.zoom, mx: g.mx, my: g.my, px: v.panX, py: v.panY, moved: true });
+    };
+    const onStart = (e) => {
+      if (e.touches.length >= 2) { e.preventDefault(); startTwo(e); return; }
+      t.moved = false;
+      startOne(e.touches[0]);
+    };
+    const onMoveT = (e) => {
+      e.preventDefault();
+      const v = view.current;
+      if (t.mode === 'pinch' && e.touches.length >= 2) {
+        const g = two(e);
+        v.zoom = clampZoom(t.zoom * (g.dist / t.dist));
+        v.panX = t.px + (g.mx - t.mx);
+        v.panY = t.py + (g.my - t.my);
+        apply();
+        return;
+      }
+      if (t.mode === 'rotate' && e.touches.length === 1) {
+        const p = e.touches[0];
+        const dx = p.clientX - t.x; const dy = p.clientY - t.y;
+        if (!t.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+        t.moved = true;
+        v.rot = Math.max(-80, Math.min(80, v.rot + dx * 0.35));
+        v.tilt = Math.max(30, Math.min(78, v.tilt - dy * 0.3));
+        t.x = p.clientX; t.y = p.clientY;
+        apply();
+      }
+    };
+    const onEnd = (e) => {
+      if (e.touches.length >= 2) { startTwo(e); return; }
+      if (e.touches.length === 1) { startOne(e.touches[0]); return; } // 두 손가락 중 하나만 떼면 이어서 돌리기
+      // 움직였으면 뒤따르는 '누르기'로 상자가 골라지지 않게
+      drag.current = t.moved ? { moved: true } : null;
+      if (t.moved) setTimeout(() => { drag.current = null; }, 400);
+      t.mode = null;
+    };
+    const stopGesture = (e) => e.preventDefault(); // 아이폰 사파리의 화면 확대 막기
+    el.addEventListener('touchstart', onStart, { passive: false });
+    el.addEventListener('touchmove', onMoveT, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    el.addEventListener('gesturestart', stopGesture);
+    el.addEventListener('gesturechange', stopGesture);
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMoveT);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+      el.removeEventListener('gesturestart', stopGesture);
+      el.removeEventListener('gesturechange', stopGesture);
+    };
+  }, [W, D]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── 마우스 ── 왼쪽 버튼: 돌리기·기울이기 / 오른쪽 버튼(또는 Shift): 이동 (터치는 위에서 처리)
   const onDown = (e) => {
-    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (touches.current.size === 2) {
-      pinch.current = { dist: pinchDist(), zoom: view.current.zoom };
-      if (drag.current) drag.current.moved = true; // 확대하는 동안 상자가 눌리지 않게
-      return;
-    }
-    drag.current = { x: e.clientX, y: e.clientY, moved: false, type: e.pointerType };
+    if (e.pointerType === 'touch') return;
+    drag.current = { x: e.clientX, y: e.clientY, moved: false, pan: e.button === 2 || e.shiftKey };
   };
   const onMove = (e) => {
-    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch.current && touches.current.size >= 2) {
-      view.current.zoom = clampZoom(pinch.current.zoom * (pinchDist() / pinch.current.dist));
-      apply();
-      return;
-    }
+    if (e.pointerType === 'touch') return;
     const g = drag.current;
-    if (!g) return;
+    if (!g || g.x == null) return;
     const dx = e.clientX - g.x; const dy = e.clientY - g.y;
     if (!g.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
     g.moved = true;
     const v = view.current;
-    v.rot = Math.max(-80, Math.min(80, v.rot + dx * 0.35));
-    if (g.type === 'mouse') v.tilt = Math.max(30, Math.min(78, v.tilt - dy * 0.3));
+    if (g.pan) { v.panX += dx; v.panY += dy; } else {
+      v.rot = Math.max(-80, Math.min(80, v.rot + dx * 0.35));
+      v.tilt = Math.max(30, Math.min(78, v.tilt - dy * 0.3));
+    }
     g.x = e.clientX; g.y = e.clientY;
     apply();
   };
   const onUp = (e) => {
-    if (e && e.pointerId != null) touches.current.delete(e.pointerId);
-    if (touches.current.size < 2) pinch.current = null;
-    setTimeout(() => { if (touches.current.size === 0) drag.current = null; }, 0);
+    if (e && e.pointerType === 'touch') return;
+    setTimeout(() => { if (drag.current && drag.current.x != null) drag.current = null; }, 0);
   };
   const pick = (spot) => { if (drag.current?.moved) return; setPicked(spot); };
   const nudge = (k, d) => { const v = view.current; v[k] += d; v.tilt = Math.max(30, Math.min(78, v.tilt)); v.rot = Math.max(-80, Math.min(80, v.rot)); v.zoom = clampZoom(v.zoom); apply(); };
-  const reset = () => { Object.assign(view.current, { rot: -18, tilt: 60, zoom: 1, fx: null, fy: null }); setFocusId('전체'); apply(); };
+  const reset = () => { Object.assign(view.current, { rot: -18, tilt: 60, zoom: 1, fx: null, fy: null, panX: 0, panY: 0 }); setFocusId('전체'); apply(); };
   // 구역(또는 칸이 있는 구역)으로 확대
   const focusUnit = (ids, point) => {
     const list = units.filter((u) => ids.includes(u.id));
@@ -168,7 +221,7 @@ export default function Map3D({ units, W, D, focus, matchIds, onOpenRow, hint = 
     v.fy = point ? point.y : (minY + maxY) / 2;
     // 너무 좁은 곳(랙 하나)은 지나치게 확대되지 않게 최소 폭을 둬요
     v.zoom = Math.max(1, Math.min(6, (cw * 0.98) / (Math.max(maxX - minX, (maxY - minY) * 0.8, 280) + 30) / v.fit));
-    v.rot = -12; v.tilt = 55;
+    v.rot = -12; v.tilt = 55; v.panX = 0; v.panY = 0;
     apply();
   };
   const FOCUS = focus;
@@ -207,7 +260,8 @@ export default function Map3D({ units, W, D, focus, matchIds, onOpenRow, hint = 
       <div
         ref={wrapRef}
         className="relative h-[380px] lg:h-[540px] rounded-xl border border-slate-750 bg-[radial-gradient(ellipse_at_center,_#1e293b_0%,_#020617_75%)] overflow-hidden select-none"
-        style={{ perspective: '1800px', touchAction: 'pan-y' }}
+        style={{ perspective: '1800px', touchAction: 'none' }}
+        onContextMenu={(e) => e.preventDefault()}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}

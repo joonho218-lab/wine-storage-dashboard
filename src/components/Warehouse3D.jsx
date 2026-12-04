@@ -117,7 +117,7 @@ export default function Warehouse3D({ stock, specialRacks, matchIds, onOpenRow, 
   return (
     <Map3D
       units={units} W={W} D={D} focus={focus} matchIds={matchIds} onOpenRow={onOpenRow}
-      hint="끌어서 돌리기 · 휠(두 손가락)로 확대 · 기둥이 높을수록 병이 많아요 · 배치는 추정이에요"
+      hint="한 손가락: 돌리기 · 두 손가락: 확대·이동 · 기둥이 높을수록 병이 많아요"
       pickedExtra={(spot) => spot.rack && (
         <button type="button" onClick={() => onSelectRack(spot.rack)} className="mt-2 text-[length:calc(11.5px*var(--fs,1))] text-gold underline underline-offset-2">
           목록에서 {rackLabel(spot.rack)}만 보기
