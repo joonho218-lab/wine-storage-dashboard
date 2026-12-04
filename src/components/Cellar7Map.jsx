@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Plus, Minus, RotateCcw } from 'lucide-react';
-import { buildCellars, bottleSlots, capColor } from '../lib/cellar7';
+import { buildCellars, bottleSlots, capColor, drawShelves } from '../lib/cellar7';
 
 // 7층 셀러 3D (CSS 3D, 추가 라이브러리 없음)
 //  · 방 전체: 셀러 두 대를 옆으로 끌어서 돌려 볼 수 있어요
@@ -35,16 +35,37 @@ function Box({ x = 0, y = 0, z = 0, w, h, d, faces, children }) {
 function Interior({ c, spec, matchIds, onBottle, interactive }) {
   const { w, h } = spec;
   const top = TOP_PANEL[c.kind];
-  const rows = c.shelves.length + 1; // 맨 아래 줄: 단 미정
+  const rows = c.shelves.length + (c.flow ? 0 : 1); // 맨 아래 줄: 선반 미정 (흘려 채우기면 없음)
   const rowH = (h - top - 8) / rows;
-  const innerW = w - 18;
-  const dia = Math.min(rowH - 6, innerW / c.perShelf - 2);
+  const innerW = w - 18 - (c.flow ? 0 : 16); // 오른쪽에 'N층' 글씨 자리
+  let dia = Math.min(rowH - 6, innerW / c.perShelf - 2);
+  if (c.flow) {
+    // 선반을 모르는 셀러: 병이 다 들어가게 크기 · 줄 수를 정해요 (최대 3줄)
+    const need = Math.ceil(c.loose.total / c.shelves.length) + 1;
+    dia = Math.max(...[1, 2, 3].map((st) => Math.min((rowH - 4) / st - 2, innerW / Math.ceil(need / st) - 2)));
+    dia = Math.max(6, Math.min(dia, rowH - 6));
+  }
   // 선반 하나에 병을 몇 줄로 쌓을 수 있는지 (큰 셀러는 두 줄)
   const perRow = Math.max(1, Math.floor(innerW / (dia + 2)));
   const stack = Math.max(1, Math.floor((rowH - 4) / (dia + 2)));
   const per = perRow * stack - 1;
   const wood = c.kind === 'tall';
-  const lines = [...c.shelves.map((s) => ({ key: `s${s.n}`, label: `${s.n}단`, items: s.items })), { key: 'loose', label: '단 미정', items: c.loose.items }];
+  // 흘려 채우기: 선반마다 고르게 나눠요
+  const perLine = c.flow ? Math.min(per, Math.ceil(c.loose.total / c.shelves.length)) : per;
+  let lines;
+  if (c.flow) {
+    // 선반을 모르면 병을 위에서부터 차례로 채워요 (그림만)
+    const pool = []; c.loose.items.forEach((it) => { for (let k = 0; k < it.qty; k += 1) pool.push(it.row); });
+    lines = drawShelves(c).map((sh, i) => {
+      const part = pool.slice(i * perLine, (i + 1) * perLine);
+      const items = []; part.forEach((row) => { const last = items[items.length - 1]; if (last && last.row === row) last.qty += 1; else items.push({ row, qty: 1 }); });
+      return { key: `s${sh.n}`, label: '선반 미정', items };
+    });
+    const extra = pool.length - lines.length * perLine;
+    if (extra > 0) lines[lines.length - 1].extra = extra;
+  } else {
+    lines = [...drawShelves(c).map((sh) => ({ key: `s${sh.n}`, label: sh.label, items: sh.items })), { key: 'loose', label: `${c.unit} 미정`, items: c.loose.items }];
+  }
   return (
     <div style={{ position: 'absolute', inset: 0, padding: '0 9px' }}>
       {/* 위쪽 조절판 */}
@@ -55,7 +76,7 @@ function Interior({ c, spec, matchIds, onBottle, interactive }) {
       {lines.map((line, i) => {
         const { slots, more } = bottleSlots(line.items, per);
         return (
-          <div key={line.key} style={{ position: 'relative', height: rowH, borderBottom: i < lines.length - 1 ? `${wood ? 4 : 2}px solid ${wood ? '#c58b52' : '#3f444b'}` : 'none', display: 'flex', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', gap: 2, paddingLeft: 2 }}>
+          <div key={line.key} style={{ position: 'relative', height: rowH, borderBottom: i < lines.length - 1 ? `${wood ? 4 : 2}px solid ${wood ? '#c58b52' : '#3f444b'}` : 'none', display: 'flex', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', gap: 2, paddingLeft: 2, paddingRight: c.flow ? 2 : 18 }}>
             {slots.map((row, k) => {
               const hit = matchIds && matchIds.has(row.id);
               return (
@@ -75,7 +96,8 @@ function Interior({ c, spec, matchIds, onBottle, interactive }) {
                 />
               );
             })}
-            {more > 0 && <span style={{ fontSize: 9, color: '#e2e8f0', marginLeft: 2 }}>+{more}</span>}
+            {(more + (line.extra || 0)) > 0 && <span style={{ fontSize: 9, color: '#e2e8f0', marginLeft: 2 }}>+{more + (line.extra || 0)}</span>}
+            {!c.flow && line.key !== 'loose' && <span style={{ position: 'absolute', right: 1, top: 1, fontSize: 9, fontWeight: 700, color: '#fbbf24', textShadow: '0 1px 2px #000', whiteSpace: 'nowrap', pointerEvents: 'none' }}>{line.label}</span>}
           </div>
         );
       })}
@@ -274,11 +296,11 @@ export default function Cellar7Map({ stock, matchIds, onOpenRow }) {
           </div>
         ) : (
           <div className="space-y-1.5 text-[length:calc(13px*var(--fs,1))]">
-            {[...listCellar.shelves.map((s) => ({ key: s.n, label: `${s.n}단`, ...s })), { key: 'loose', label: '단 미정', ...listCellar.loose }]
+            {[...listCellar.shelves.map((s) => ({ key: s.n, ...s })), { key: 'loose', ...listCellar.loose, label: listCellar.flow ? '선반 미정' : `${listCellar.unit} 미정` }]
               .filter((l) => l.total > 0)
               .map((l) => (
                 <div key={l.key} className="flex gap-2 min-w-0">
-                  <span className="w-14 shrink-0 text-slate-400 tabular">{l.label}</span>
+                  <span className="w-16 shrink-0 text-slate-400 tabular whitespace-nowrap">{l.label}</span>
                   <span className="flex-1 min-w-0 flex flex-wrap gap-x-3 gap-y-1">
                     {l.items.map((it, i) => (
                       <button key={`${it.row.id}-${i}`} type="button" onClick={() => onOpenRow(it.row)} className="text-slate-100 hover:underline text-left">
@@ -290,7 +312,9 @@ export default function Cellar7Map({ stock, matchIds, onOpenRow }) {
               ))}
             {listCellar.total === 0 && <p className="text-slate-400">아직 이 셀러에 등록된 와인이 없어요. 와인을 등록할 때 보관위치를 <b className="text-slate-200">{listCellar.rack}</b>로 골라 주세요.</p>}
             {listCellar.loose.total > 0 && (
-              <p className="text-[length:calc(11.5px*var(--fs,1))] text-slate-500 pt-1">선반을 정하려면 입출고 창 → 박스 고치기에서 층 칸에 '3단'처럼 적어 주세요 (위에서부터 1단).</p>
+              <p className="text-[length:calc(11.5px*var(--fs,1))] text-slate-500 pt-1">{listCellar.id === 'meeting'
+                ? "층을 정하려면 보관위치를 '7층 와인셀러(회의실,3층)'처럼 골라 주세요 (맨 아래가 1층)."
+                : '이 셀러는 선반을 따로 적지 않아서 그림에는 병을 차례로 채워 보여 줘요.'}</p>
             )}
           </div>
         )}
