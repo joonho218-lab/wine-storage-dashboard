@@ -107,7 +107,12 @@ export function matchesQuery(query, fields, keys) {
 // ── 박스 번호 검색 ──
 // 비고에 적힌 "박스 28(12)·30(12)", "옆 바닥 박스 23.07.14" 같은 박스 번호를 꺼내요 → ['28', '30'] / ['23.07.14']
 const normBox = (t) => (/^\d+$/.test(t) ? String(Number(t)) : t);
-export function boxTokens(note) {
+export function boxTokens(rowOrNote) {
+  // 박스 칸이 있으면 그 박스 번호들
+  if (rowOrNote && typeof rowOrNote === 'object' && Array.isArray(rowOrNote.boxes)) {
+    return Array.from(new Set(rowOrNote.boxes.map((e) => (e.box ? normBox(String(e.box)) : '')).filter(Boolean)));
+  }
+  const note = rowOrNote && typeof rowOrNote === 'object' ? rowOrNote.note : rowOrNote;
   const out = [];
   const re = /박스\s*((?:\d[\d.]*(?:\(\d+\))?)(?:\s*·\s*\d[\d.]*(?:\(\d+\))?)*)/g;
   let m;

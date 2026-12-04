@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import Samdo3D from './Samdo3D';
 import FitText from './FitText';
 import {
-  SAMDO_UNSORTED, samdoSection, parseShelfPlaces, parseCellarPlaces,
+  SAMDO_UNSORTED, samdoSection, shelfPlacesOf, cellarPlacesOf,
   photoStatus, photoNumbers, needsLocationCheck, sumPlaced,
 } from '../lib/samdoMap';
 
@@ -115,7 +115,7 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
     const levels = new Map(SHELF_LEVELS.map((l) => [l, []]));
     const unknown = [];
     rows.forEach((r) => {
-      const places = parseShelfPlaces(r.note, section);
+      const places = shelfPlacesOf(r, section);
       if (!places.length) { unknown.push({ row: r, extra: '' }); return; }
       places.forEach((p) => {
         if (!levels.has(p.level)) levels.set(p.level, []);
@@ -161,7 +161,7 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
     const side = [];
     const unknown = [];
     rows.forEach((r) => {
-      const places = parseCellarPlaces(r.note, section);
+      const places = cellarPlacesOf(r, section);
       if (!places.length) { unknown.push(r); return; }
       places.forEach((p) => {
         if (p.floor) { (p.side ? side : front).push({ row: r, qty: p.qty, extra: p.text, split: places.length > 1 }); return; }
