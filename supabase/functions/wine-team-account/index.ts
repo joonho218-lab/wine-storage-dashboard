@@ -105,7 +105,7 @@ Deno.serve(async req => {
         userId = data.user.id;
         created = true;
       }
-      const { error: insertError } = await admin.from('team_members').insert({ user_id: userId, display_name: name, role, needs_password_change: mustChange, session_valid_after: new Date().toISOString() });
+      const { error: insertError } = await admin.from('team_members').insert({ user_id: userId, display_name: name, role, can_edit: role === 'admin' || body.can_edit === true, needs_password_change: mustChange, session_valid_after: new Date().toISOString() });
       if (insertError) {
         if (created) await admin.auth.admin.deleteUser(userId);
         return json({ error: '팀원 정보를 저장하지 못했어요. 다시 시도해 주세요.' }, 500);
@@ -145,6 +145,16 @@ Deno.serve(async req => {
       if (body.role !== 'admin' && body.role !== 'member') return json({ error: '권한을 골라 주세요.' }, 400);
       const { error: roleError } = await admin.from('team_members').update({ role: body.role }).eq('user_id', person.user_id);
       if (roleError) return json({ error: '권한을 바꾸지 못했어요. 다시 시도해 주세요.' }, 500);
+      return json({ ok: true });
+    }
+
+    // 재고 수정 권한 주기/빼기 (관리자는 언제나 고칠 수 있어요)
+    if (body.action === 'set-can-edit') {
+      const { person, error } = await target(body.user_id);
+      if (error) return error;
+      if (typeof body.can_edit !== 'boolean') return json({ error: '권한을 골라 주세요.' }, 400);
+      const { error: editError } = await admin.from('team_members').update({ can_edit: body.can_edit }).eq('user_id', person.user_id);
+      if (editError) return json({ error: '권한을 바꾸지 못했어요. 다시 시도해 주세요.' }, 500);
       return json({ ok: true });
     }
 

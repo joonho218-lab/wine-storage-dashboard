@@ -74,6 +74,7 @@ export default function TeamManager({ me, onClose }) {
   const [busyId, setBusyId] = useState('');
   const [newName, setNewName] = useState('');
   const [newRole, setNewRole] = useState('member');
+  const [newCanEdit, setNewCanEdit] = useState(false);
   const [credential, setCredential] = useState(null); // { name, password, kind, mustChange }
   const [newPw, setNewPw] = useState(EMPTY_PW);
   const [pwFor, setPwFor] = useState(null); // { id, action: 'reset-password' | 'reactivate-member' } — 비밀번호 정하는 칸이 열린 팀원
@@ -85,7 +86,7 @@ export default function TeamManager({ me, onClose }) {
   const load = useCallback(async () => {
     const { data, error: listError } = await supabase
       .from('team_members')
-      .select('user_id,display_name,role,active,needs_password_change')
+      .select('user_id,display_name,role,active,needs_password_change,can_edit')
       .order('display_name');
     if (listError) setError('팀원 정보를 불러오지 못했어요. 새로고침해 주세요.');
     else setMembers(data || []);
@@ -156,9 +157,9 @@ export default function TeamManager({ me, onClose }) {
     const problem = pwProblem(newPw);
     if (problem) { setError(problem); return; }
     const pw = newPw;
-    run('new', { action: 'create-member', name, role: newRole, ...pwBody(pw) }, (data) => {
+    run('new', { action: 'create-member', name, role: newRole, can_edit: newRole === 'admin' || newCanEdit, ...pwBody(pw) }, (data) => {
       showCredential(data, name, '새 계정', pw);
-      setNewName(''); setNewRole('member'); setNewPw(EMPTY_PW);
+      setNewName(''); setNewRole('member'); setNewCanEdit(false); setNewPw(EMPTY_PW);
     });
   };
 
@@ -229,6 +230,12 @@ export default function TeamManager({ me, onClose }) {
                 </div>
               </div>
             </div>
+            {newRole === 'member' && (
+              <label className="flex items-start gap-2 text-[length:calc(13px*var(--fs,1))] text-slate-200 cursor-pointer">
+                <input type="checkbox" checked={newCanEdit} onChange={(e) => setNewCanEdit(e.target.checked)} className="w-4 h-4 mt-0.5 accent-rose-500" />
+                <span>재고 수정 허용<span className="block text-[length:calc(11.5px*var(--fs,1))] text-slate-500">끄면 보기만 해요 (입출고 · 수정 · 등록 불가)</span></span>
+              </label>
+            )}
             <PasswordChoice value={newPw} onChange={setNewPw} idPrefix="team-new" />
             <button
               type="submit"
@@ -239,7 +246,7 @@ export default function TeamManager({ me, onClose }) {
             </button>
             <p className="text-[length:calc(11.5px*var(--fs,1))] text-slate-500 leading-relaxed">
               자동으로 만들면 임시 비밀번호가 한 번만 표시되고, 팀원이 처음 로그인할 때 자기 비밀번호로 바꿔요.
-              관리자는 팀원 관리·엑셀 일괄 변경·백업 복원도 할 수 있어요.
+              관리자는 언제나 재고를 고칠 수 있고, 팀원 관리·엑셀 일괄 변경·백업 복원도 할 수 있어요.
             </p>
           </form>
 
@@ -288,6 +295,9 @@ export default function TeamManager({ me, onClose }) {
                         <span className="font-semibold text-[length:calc(15px*var(--fs,1))]">{person.display_name}</span>
                         <span className={`text-[length:calc(11px*var(--fs,1))] px-1.5 rounded-md ${person.role === 'admin' ? 'bg-gold/15 text-gold' : 'bg-slate-800 text-slate-300'}`}>{ROLE_LABEL[person.role]}</span>
                         {isMe && <span className="text-[length:calc(11px*var(--fs,1))] text-slate-500">나</span>}
+                        {person.role === 'admin' || person.can_edit
+                          ? <span className="text-[length:calc(11px*var(--fs,1))] px-1.5 rounded-md bg-emerald-500/15 text-emerald-300">재고 수정 가능</span>
+                          : <span className="text-[length:calc(11px*var(--fs,1))] px-1.5 rounded-md bg-slate-800 text-slate-400">보기 전용</span>}
                         {person.needs_password_change && <span className="text-[length:calc(11px*var(--fs,1))] text-amber-300">첫 로그인 전</span>}
                       </div>
                       {!isMe && !asking && pwFor?.id !== person.user_id && (
@@ -300,6 +310,16 @@ export default function TeamManager({ me, onClose }) {
                           >
                             {person.role === 'admin' ? '팀원으로 변경' : '관리자로 변경'}
                           </button>
+                          {person.role !== 'admin' && (
+                            <button
+                              type="button"
+                              disabled={!!busyId}
+                              onClick={() => run(person.user_id, { action: 'set-can-edit', user_id: person.user_id, can_edit: !person.can_edit }, () => setNotice(person.can_edit ? `${person.display_name}님은 이제 보기만 할 수 있어요.` : `${person.display_name}님이 재고를 고칠 수 있게 됐어요.`))}
+                              className={`${btn} ${person.can_edit ? 'border-slate-700 text-slate-300 hover:border-slate-500' : 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'}`}
+                            >
+                              {person.can_edit ? '보기 전용으로' : '재고 수정 허용'}
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={!!busyId}

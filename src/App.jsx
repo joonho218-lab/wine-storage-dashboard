@@ -373,6 +373,13 @@ function mapFromDb(row, existingWine = null) {
 
 export default function App({ member }) {
   const isAdmin = member.role === 'admin';
+  // 재고를 고칠 수 있는 사람: 관리자 + 관리자가 허락한 팀원. 나머지는 보기 전용 (서버도 같은 규칙으로 막아요)
+  const canEdit = isAdmin || !!member.can_edit;
+  const needEdit = () => {
+    if (canEdit) return true;
+    alert('보기 전용 계정이에요. 재고를 고치려면 관리자에게 권한을 요청해 주세요.');
+    return false;
+  };
   const [loadError, setLoadError] = useState('');
   const [logFilter, setLogFilter] = useState('');
   const [hasMoreLogs, setHasMoreLogs] = useState(false);
@@ -1047,6 +1054,7 @@ export default function App({ member }) {
   };
 
   const handleUndo = async (log) => {
+    if (!needEdit()) return;
     if (undoing || !window.confirm('이 변경을 되돌릴까요? 원래 기록은 보존되고 내 이름으로 되돌리기 기록이 추가됩니다.')) return;
     setUndoing(log.logId);
     try {
@@ -1628,10 +1636,11 @@ export default function App({ member }) {
     scrollToId('wine-list');
   };
 
-  const openEditRack = (row) => { setEditingRackWine(row); setNewSelectedRack(row.rack); };
-  const openEditVintage = (row) => { setEditingVintageWine(row); setInputVintage(row.vintage || ''); };
-  const openEditNote = (row) => { setEditingNoteWine(row); setInputNote(row.note || ''); };
+  const openEditRack = (row) => { if (!needEdit()) return; setEditingRackWine(row); setNewSelectedRack(row.rack); };
+  const openEditVintage = (row) => { if (!needEdit()) return; setEditingVintageWine(row); setInputVintage(row.vintage || ''); };
+  const openEditNote = (row) => { if (!needEdit()) return; setEditingNoteWine(row); setInputNote(row.note || ''); };
   const openEditEnglish = (row) => {
+    if (!needEdit()) return;
     const group = allGroups.find(g => g.key === groupKeyOf(row));
     setEditingEnglishWine({ ...row, groupIds: group ? group.rows.map(r => r.id) : [row.id] });
     setInputEnglishName(row.englishName || '');
@@ -1667,11 +1676,12 @@ export default function App({ member }) {
       onEditVintage={openEditVintage}
       onEditNote={openEditNote}
       onEditEnglish={openEditEnglish}
-      onEditImage={(row) => setEditingImageWine(row)}
+      onEditImage={(row) => { if (needEdit()) setEditingImageWine(row); }}
       onZoom={(row) => setZoomedWine(row)}
       onMove={handleMove}
-      onSaveBoxes={handleSaveBoxes}
+      onSaveBoxes={canEdit ? handleSaveBoxes : null}
       moveRacks={moveRacks}
+      readOnly={!canEdit}
     />
   ) : null;
 
@@ -1745,27 +1755,27 @@ export default function App({ member }) {
 
         <div className="text-[length:calc(11px*var(--fs,1))] text-slate-500 px-3 pt-6 pb-1.5">데이터 관리</div>
         <nav className="flex flex-col gap-0.5" aria-label="데이터 관리">
-          <button type="button" className={navItem} onClick={() => setShowAddModal(true)}>
+          {canEdit && <button type="button" className={navItem} onClick={() => setShowAddModal(true)}>
             <Plus className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>와인 추가</FitText>
-          </button>
-          <button type="button" className={navItem} onClick={() => setShowTemplateImport(true)}>
+          </button>}
+          {canEdit && <button type="button" className={navItem} onClick={() => setShowTemplateImport(true)}>
             <FileSpreadsheet className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>엑셀 양식으로 등록</FitText>
-          </button>
+          </button>}
           <button type="button" className={navItem} onClick={handleDownloadExcel}>
             <Download className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>엑셀 다운로드</FitText>
           </button>
           <button type="button" className={navItem} onClick={() => isAdmin ? fileInputRef.current?.click() : alert('엑셀 일괄 변경은 관리자만 할 수 있어요.')}>
             <Upload className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>새 엑셀 올리기</FitText>
           </button>
-          <button type="button" className={navItem} onClick={openEnglishBulk}>
+          {canEdit && <button type="button" className={navItem} onClick={openEnglishBulk}>
             <Edit3 className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>영문명 한꺼번에 고치기</FitText>
-          </button>
-          <button type="button" className={navItem} onClick={() => setShowPhotoBulk(true)}>
+          </button>}
+          {canEdit && <button type="button" className={navItem} onClick={() => setShowPhotoBulk(true)}>
             <Camera className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>사진 한꺼번에 붙이기</FitText>
-          </button>
-          <button type="button" className={navItem} onClick={() => setStockTake({ filter: '' })}>
+          </button>}
+          {canEdit && <button type="button" className={navItem} onClick={() => setStockTake({ filter: '' })}>
             <ClipboardCheck className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>재고 실사</FitText>
-          </button>
+          </button>}
           <button type="button" className={navItem} onClick={() => setShowBoxLabels(true)}>
             <QrCode className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>박스 QR 라벨</FitText>
           </button>
@@ -1836,13 +1846,13 @@ export default function App({ member }) {
               />
               <kbd className="text-[length:calc(11px*var(--fs,1))] text-slate-400 border border-slate-700 rounded px-1.5 leading-[18px] font-sans">/</kbd>
             </label>
-            <button
+            {canEdit && <button
               type="button"
               onClick={() => setShowAddModal(true)}
               className="h-11 px-4 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-sm flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" /> 와인 추가
-            </button>
+            </button>}
           </div>
 
           {/* 데이터가 비었을 때 안내 */}
@@ -1851,9 +1861,9 @@ export default function App({ member }) {
               <Wine className="w-9 h-9 text-wine-light mx-auto" />
               <h2 className="text-lg font-bold text-white">{floorLabel(floor)}에 등록된 와인이 없어요</h2>
               <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">와인 추가에서 하나씩, 또는 목록을 붙여넣어 한 번에 등록할 수 있어요.</p>
-              <button type="button" onClick={() => setShowBulkAdd(true)} className="inline-flex items-center gap-2 px-5 py-2.5 bg-wine hover:bg-rose-600 text-white rounded-xl text-sm font-bold">
+              {canEdit && <button type="button" onClick={() => setShowBulkAdd(true)} className="inline-flex items-center gap-2 px-5 py-2.5 bg-wine hover:bg-rose-600 text-white rounded-xl text-sm font-bold">
                 <Plus className="w-4 h-4" /> 여러 와인 한 번에 등록
-              </button>
+              </button>}
             </div>
           )}
           {stockData.length === 0 && (
@@ -1951,6 +1961,11 @@ export default function App({ member }) {
 
           {/* 삼도빌딩 랙 맵: 구역·층·박스와 사진 유무 */}
           {/* 삼도빌딩 재고없음: 정리표에 없거나 위치가 비어 있던 와인 */}
+          {!canEdit && (
+            <div className="mb-3 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-[length:calc(13px*var(--fs,1))] text-slate-300">
+              <b className="text-slate-100">보기 전용 계정이에요.</b> 재고 · 이력 · 지도는 볼 수 있고, 입출고나 수정은 관리자에게 권한을 받은 뒤 할 수 있어요.
+            </div>
+          )}
           {isAdmin && legacyBoxRows.length > 0 && (
             <div className="rounded-2xl border border-sky-400/30 bg-sky-400/10 px-3.5 py-2.5 text-[length:calc(12.5px*var(--fs,1))] text-sky-100 flex flex-wrap items-center gap-2">
               <span>메모에 글자로 적힌 박스 정보 <b className="tabular">{legacyBoxRows.length}줄</b>을 '박스 칸'으로 옮겨야 박스별 입출고 · 옮기기가 정확해져요.</span>
@@ -2029,9 +2044,9 @@ export default function App({ member }) {
                   <Package className="w-5 h-5 text-gold shrink-0" />
                   <span className="text-[length:calc(15px*var(--fs,1))] font-bold text-white">박스 {boxFocus.box}</span>
                   <span className="text-[length:calc(12.5px*var(--fs,1))] text-slate-400">{boxFocus.lines.length}종 · {boxFocus.bottles}병</span>
-                  <button type="button" onClick={() => setStockTake({ filter: `박스 ${boxFocus.box}` })} className="ml-auto h-10 px-3 rounded-xl border border-slate-600 text-[length:calc(13px*var(--fs,1))] text-slate-100 hover:bg-slate-800 flex items-center gap-1.5">
+                  {canEdit && <button type="button" onClick={() => setStockTake({ filter: `박스 ${boxFocus.box}` })} className="ml-auto h-10 px-3 rounded-xl border border-slate-600 text-[length:calc(13px*var(--fs,1))] text-slate-100 hover:bg-slate-800 flex items-center gap-1.5">
                     <ClipboardCheck className="w-4 h-4" /> 이 박스 실사
-                  </button>
+                  </button>}
                 </div>
                 <ul className="mt-2 space-y-1 text-[length:calc(13px*var(--fs,1))]">
                   {boxFocus.lines.map((l, i) => (
@@ -2127,7 +2142,7 @@ export default function App({ member }) {
           <button type="button" onClick={() => (floor === '2F' || floor === 'SD') ? scrollToId('rack-map') : scrollToId('wine-list')} className="flex flex-col items-center gap-1 text-[length:calc(10.5px*var(--fs,1))] text-slate-500">
             <Grid3X3 className="w-[22px] h-[22px]" /> {(floor === '2F' || floor === 'SD') ? '랙 맵' : '목록'}
           </button>
-          <button type="button" onClick={() => { setPickerTerm(''); setShowPicker(true); }} className="flex flex-col items-center -mt-6" aria-label="입출고 기록하기">
+          <button type="button" onClick={() => { if (!needEdit()) return; setPickerTerm(''); setShowPicker(true); }} className="flex flex-col items-center -mt-6" aria-label="입출고 기록하기">
             <span className="w-[54px] h-[54px] rounded-[18px] bg-wine grid place-items-center text-white shadow-lg shadow-wine/40">
               <InOutIcon className="w-6 h-6" />
             </span>
@@ -2156,17 +2171,17 @@ export default function App({ member }) {
             <div className="w-10 h-1.5 rounded-full bg-slate-700 mx-auto mb-3" />
             <div className="space-y-1 pb-4">
               {[
-                { icon: Plus, label: '와인 추가', onClick: () => setShowAddModal(true) },
-                { icon: FileSpreadsheet, label: '엑셀 양식으로 등록', onClick: () => setShowTemplateImport(true) },
-                { icon: PlusCircle, label: '여러 와인 한 번에 등록', onClick: () => setShowBulkAdd(true) },
+                { icon: Plus, label: '와인 추가', onClick: () => setShowAddModal(true), edit: true },
+                { icon: FileSpreadsheet, label: '엑셀 양식으로 등록', onClick: () => setShowTemplateImport(true), edit: true },
+                { icon: PlusCircle, label: '여러 와인 한 번에 등록', onClick: () => setShowBulkAdd(true), edit: true },
                 { icon: Download, label: '엑셀 다운로드', onClick: handleDownloadExcel },
                 { icon: Upload, label: '새 엑셀 올리기', onClick: () => isAdmin ? fileInputRef.current?.click() : alert('엑셀 일괄 변경은 관리자만 할 수 있어요.') },
-                { icon: Edit3, label: '영문명 한꺼번에 고치기', onClick: openEnglishBulk },
-                { icon: Camera, label: '사진 한꺼번에 붙이기', onClick: () => setShowPhotoBulk(true) },
-                { icon: ClipboardCheck, label: '재고 실사', onClick: () => setStockTake({ filter: '' }) },
+                { icon: Edit3, label: '영문명 한꺼번에 고치기', onClick: openEnglishBulk, edit: true },
+                { icon: Camera, label: '사진 한꺼번에 붙이기', onClick: () => setShowPhotoBulk(true), edit: true },
+                { icon: ClipboardCheck, label: '재고 실사', onClick: () => setStockTake({ filter: '' }), edit: true },
                 { icon: QrCode, label: '박스 QR 라벨', onClick: () => setShowBoxLabels(true) },
                 { icon: History, label: '입출고 이력', onClick: () => setShowLogModal(true) },
-              ].map(({ icon: Icon, label, onClick }) => (
+              ].filter((it) => canEdit || !it.edit).map(({ icon: Icon, label, onClick }) => (
                 <button
                   key={label}
                   type="button"
@@ -2502,6 +2517,7 @@ export default function App({ member }) {
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div 
                   onClick={() => {
+                    if (!needEdit()) return;
                     const target = zoomedWine;
                     setZoomedWine(null);
                     setEditingVintageWine(target);
@@ -2519,12 +2535,13 @@ export default function App({ member }) {
                   </div>
                 </div>
 
-                <div onClick={() => { const target = zoomedWine; setZoomedWine(null); setEditingRackWine(target); setNewSelectedRack(target.rack); }} className="p-2.5 bg-slate-950 rounded-xl border border-slate-800 cursor-pointer hover:border-rose-500/50 transition">
+                <div onClick={() => { if (!needEdit()) return; const target = zoomedWine; setZoomedWine(null); setEditingRackWine(target); setNewSelectedRack(target.rack); }} className="p-2.5 bg-slate-950 rounded-xl border border-slate-800 cursor-pointer hover:border-rose-500/50 transition">
                   <span className="text-[length:calc(10px*var(--fs,1))] text-slate-400 block flex items-center justify-between">보관 랙 <Edit3 className="w-2.5 h-2.5 text-rose-400" /></span>
                   <span className="font-bold text-rose-400 text-sm">📍 {zoomedWine.rack}</span>
                 </div>
                 <div 
                   onClick={() => {
+                    if (!needEdit()) return;
                     const target = zoomedWine;
                     setZoomedWine(null);
                     setEditingNoteWine(target);
@@ -2541,7 +2558,7 @@ export default function App({ member }) {
                 </div>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => { const target = zoomedWine; setZoomedWine(null); setEditingImageWine(target); }} className="flex-1 py-2.5 bg-slate-800 text-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-700">
+                <button onClick={() => { if (!needEdit()) return; const target = zoomedWine; setZoomedWine(null); setEditingImageWine(target); }} className="flex-1 py-2.5 bg-slate-800 text-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-700">
                   <Camera className="w-3.5 h-3.5 text-emerald-400" /><span>사진 변경</span>
                 </button>
                 <a href={`https://www.google.com/search?q=${encodeURIComponent((zoomedWine.englishName || zoomedWine.name) + ' ' + (zoomedWine.vintage !== 'NV' ? zoomedWine.vintage : '') + ' vivino')}`} target="_blank" rel="noreferrer" className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg">
