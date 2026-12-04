@@ -17,10 +17,11 @@ https://wine-storage-dashboard.vercel.app/
     - 주소/공개키: src/supabase.js
     - 테이블: wines(재고), wine_logs(이력), team_members(팀 계정 · role admin/member), wine_check_acks(점검 확인)
     - 모든 wines 쓰기는 트리거 wine_private.audit_wine가 로그인한 팀원 이름으로 이력을 남겨요. 
+    - 재고 수정 권한: 관리자 + team_members.can_edit=true인 팀원만 (database/wine-edit-permission.sql). wines BEFORE 트리거 wine_require_editor가 모든 쓰기를 막고, 화면은 canEdit로 버튼을 숨겨요. 나머지는 보기 전용.
     - 로그인 없이(service_role/SQL 편집기) 쓰면 트리거가 막아요 — 데이터 수정은 화면에서, 팀 계정으로.
     - RPC: change_wine_quantity, undo_wine_change
     - Edge Functions (supabase/functions/):
-        - wine-team-account — 팀원 추가/삭제/비번 재설정 (관리자)
+        - wine-team-account — 팀원 추가/삭제/비번 재설정(자동 또는 관리자가 직접 정하기)/재고 수정 권한(set-can-edit) (관리자). Vercel로 배포되지 않아서 고치면 따로 배포해야 해요.
         - wine-label-scan — 라벨·목록 사진 인식 (Claude API, 비밀값 ANTHROPIC_API_KEY, 모델 claude-sonnet-5-5)
     - DB 변경 SQL은 database/에 파일로 두고 적용해요 (사용자가 Claude에게 직접 실행을 맡겼어요 — Supabase MCP apply_migration).
     - 백업: wine_backups(+wine_backup_images, 사진은 한 번만 저장) · 매주 월 03:00 KST pg_cron 자동 · 엑셀 올리기 직전 자동 · 관리자 화면 '백업 · 복원' (database/wine-backups.sql)

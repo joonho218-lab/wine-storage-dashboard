@@ -3,7 +3,7 @@ import { X, Minus, Plus, Edit3, ExternalLink, Camera, MapPin, ZoomIn, AlertTrian
 import BoxEditor from './BoxEditor';
 import { BottleIcon } from './icons';
 import { OUT_PURPOSES, IN_PURPOSES, rackLabel, vivinoSearchUrl } from '../lib/wine';
-import { boxesWithQty, boxTotal, spotKey, boxLabel } from '../lib/boxes';
+import { boxesWithQty, boxTotal, spotKey, boxLabel, boxesText } from '../lib/boxes';
 
 // 와인을 고른 뒤 입고/출고를 기록하는 패널.
 // 모바일에서는 아래에서 올라오는 시트, PC에서는 오른쪽 패널로 쓰입니다.
@@ -23,6 +23,7 @@ export default function RecordPanel({
   onMove,
   onSaveBoxes,
   moveRacks = [],
+  readOnly = false, // 보기 전용 계정: 입출고 · 옮기기 · 박스 고치기 칸을 숨겨요
 }) {
   const row = group.rows.find((r) => r.id === selectedRowId) || group.rows[0];
   const [type, setType] = useState('out');
@@ -220,6 +221,12 @@ export default function RecordPanel({
           </div>
         )}
 
+        {readOnly ? (
+          <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 text-[length:calc(13px*var(--fs,1))] text-slate-300">
+            {boxes.length > 0 && <p className="mb-1.5 text-slate-200">박스: {boxesText(boxes)}</p>}
+            <p className="text-slate-400">보기 전용 계정이에요. 입출고를 기록하려면 관리자에게 권한을 요청해 주세요.</p>
+          </div>
+        ) : (<>
         {/* 구분 */}
         <div className="mt-4 mb-2 text-xs text-slate-400">구분</div>
         <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="입고 · 출고 · 옮기기">
@@ -419,6 +426,8 @@ export default function RecordPanel({
             {doneMsg}
           </p>
         )}
+
+        </>)}
 
         {/* 최근 기록 */}
         <div className="mt-5 pt-3 border-t border-slate-750">
