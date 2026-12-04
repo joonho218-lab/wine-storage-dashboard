@@ -4,7 +4,7 @@ import { supabase } from './supabase';
 import {
   Wine, Search, Upload, Download,
   ExternalLink, Plus,
-  Grid3X3, History, RotateCcw, X, Camera, RefreshCw,
+  Grid3X3, History, RotateCcw, X, Camera, RefreshCw, DatabaseBackup,
   PlusCircle, Trash2,
   Edit3, MapPin, AlertCircle, AlertTriangle, FileSpreadsheet
 } from 'lucide-react';
@@ -19,6 +19,7 @@ import CheckPanel from './components/CheckPanel';
 import BulkAdd from './components/BulkAdd';
 import TemplateImport from './components/TemplateImport';
 import FitText from './components/FitText';
+import BackupPanel from './components/BackupPanel';
 import EnglishBulkEdit from './components/EnglishBulkEdit';
 import { scanWinePhotos, matchExisting, MAX_SCAN_PHOTOS } from './lib/labelScan';
 import { findIssues } from './lib/checks';
@@ -398,7 +399,7 @@ export default function App({ member }) {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [pickerTerm, setPickerTerm] = useState('');
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showBackups, setShowBackups] = useState(false);
   const [showCheckPanel, setShowCheckPanel] = useState(false);
   const [acks, setAcks] = useState(() => new Map()); // 점검 확인 완료 기록 (signature → 기록)
   const [acksAvailable, setAcksAvailable] = useState(false);
@@ -931,65 +932,6 @@ export default function App({ member }) {
       if (error) alert(error.message);
       else showToast('변경을 되돌리고 이력을 추가했어요.');
     } finally { setUndoing(null); }
-  };
-
-  // 초기화는 화면 안의 확인 창(showResetConfirm)에서 한 번 더 확인한 뒤 실행됩니다.
-  const handleResetToDefault = async () => {
-    if (!isAdmin) { alert('전체 초기화는 관리자만 할 수 있어요.'); return; }
-    if (floor !== '2F') { setShowResetConfirm(false); alert('초기화는 2층 와인창고 탭에서만 할 수 있어요.'); return; }
-    setShowResetConfirm(false);
-    setLoading(true);
-    try {
-      const res = await fetch('/wine_data.xlsx');
-      if (!res.ok) {
-        alert('서버에 기본 파일이 없습니다. [새 파일] 버튼을 눌러 소장하고 계신 엑셀 파일을 업로드해 주세요!');
-        setLoading(false);
-        return;
-      }
-      const ab = await res.arrayBuffer();
-      const wb = XLSX.read(ab, { type: 'array' });
-      const sheetName = wb.SheetNames.includes('와인재고현황') ? '와인재고현황' : wb.SheetNames[0];
-      const ws = wb.Sheets[sheetName];
-      const rawData = XLSX.utils.sheet_to_json(ws, { header: 1 });
-
-      let headerIdx = rawData.findIndex(r => Array.isArray(r) && r.some(cell => String(cell || '').includes('와인')));
-      if (headerIdx === -1) headerIdx = 1;
-
-      const rows = rawData.slice(headerIdx + 1);
-      const defaultList = rows.filter(r => r && r[1]).map((r, i) => {
-        const kName = String(r[1] || '').trim();
-        return {
-          id: i + 1,
-          country: String(r[0] || '기타').trim(),
-          name: kName,
-          english_name: getWineEnglishName(kName),
-          vintage: String(r[2] || 'NV').trim(),
-          rack: String(r[3] || '미지정').trim(),
-          in_qty: Number(r[4]) || 0,
-          out_qty: Number(r[5]) || 0,
-          current_qty: Number(r[6]) || 0,
-          status: String(r[7] || '정상').trim(),
-          note: String(r[8] || '').trim(),
-          custom_image: null
-        };
-      });
-
-      // 2층 창고만 덮어써요 (4층 · 5층 · 7층 · 삼도빌딩 와인은 그대로)
-      const { error: deleteError } = await supabase.from('wines').delete().neq('id', 0)
-        .not('rack', 'like', '4층%').not('rack', 'like', '5층%').not('rack', 'like', '7층%')
-        .neq('rack', SAMDO_RACK).not('rack', 'like', `${SAMDO_RACK} %`);
-      if (deleteError) throw deleteError;
-      const { error: insertError } = await supabase.from('wines').insert(defaultList);
-      if (insertError) throw insertError;
-      setStockData(prev => [...defaultList.map(r => mapFromDb(r)), ...prev.filter(r => floorOf(r.rack) !== '2F')]);
-      // Audit history is retained across inventory resets.
-      alert('기본 데이터 복구가 완료되었습니다.');
-    } catch (err) {
-      console.error('초기화 실패:', err);
-      alert('초기화 중 오류가 발생했습니다.');
-    } finally {
-      setLoading(false);
-    }
   };
 
   // [핵심 해결] ArrayBuffer 기반 초고속 안전 엑셀 파싱 및 컬럼 자동 매핑
@@ -1658,13 +1600,12 @@ export default function App({ member }) {
             <Camera className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>사진 한꺼번에 붙이기</FitText>
           </button>
         </nav>
-        {floor === '2F' && <button
+        {isAdmin && <button
           type="button"
-          onClick={() => { if (isAdmin) setShowResetConfirm(true); else alert('전체 초기화는 관리자만 할 수 있어요.'); }}
-          className="mt-2 h-10 rounded-xl border border-dashed border-red-400/35 flex items-center gap-2.5 px-3 text-[length:calc(13px*var(--fs,1))] text-red-300 hover:bg-red-400/10 transition"
+          onClick={() => setShowBackups(true)}
+          className="mt-2 h-10 touch:h-12 rounded-xl border border-dashed border-slate-600 flex items-center gap-2.5 px-3 text-[length:calc(13px*var(--fs,1))] text-slate-300 hover:border-gold/60 hover:text-white transition"
         >
-          <RotateCcw className="w-4 h-4" /> 초기화
-          <span className="ml-auto text-[length:calc(10.5px*var(--fs,1))] text-slate-500">확인 후 실행</span>
+          <DatabaseBackup className="w-4 h-4 shrink-0" /> <FitText min={0.75}>백업 · 복원</FitText>
         </button>}
 
         <div className="mt-auto pt-3 border-t border-slate-750 flex items-center gap-2 text-[length:calc(11.5px*var(--fs,1))] text-slate-400 px-2">
@@ -2034,16 +1975,16 @@ export default function App({ member }) {
                   <Icon className="w-5 h-5 text-slate-400" /> {label}
                 </button>
               ))}
-              {floor === '2F' && <div className="h-px bg-slate-750 my-2" />}
-              {floor === '2F' && <button
+              {isAdmin && <div className="h-px bg-slate-750 my-2" />}
+              {isAdmin && <button
                 type="button"
-                onClick={() => { setShowMoreMenu(false); if (isAdmin) setShowResetConfirm(true); else alert('전체 초기화는 관리자만 할 수 있어요.'); }}
-                className="w-full rounded-xl flex items-start gap-3 px-3 py-2.5 text-left hover:bg-red-400/10"
+                onClick={() => { setShowMoreMenu(false); setShowBackups(true); }}
+                className="w-full rounded-xl flex items-start gap-3 px-3 py-2.5 text-left hover:bg-slate-800"
               >
-                <RotateCcw className="w-5 h-5 text-red-400 mt-0.5" />
+                <DatabaseBackup className="w-5 h-5 text-gold mt-0.5" />
                 <span>
-                  <span className="block text-[length:calc(15px*var(--fs,1))] text-red-300">초기화</span>
-                  <span className="block text-xs text-slate-500">기본 엑셀로 2층 창고 재고를 덮어써요. 한 번 더 확인해요.</span>
+                  <span className="block text-[length:calc(15px*var(--fs,1))] text-slate-100">백업 · 복원</span>
+                  <span className="block text-xs text-slate-500">자동 백업 목록 · 엑셀로 받기 · 그때로 되돌리기</span>
                 </span>
               </button>}
             </div>
@@ -2116,9 +2057,7 @@ export default function App({ member }) {
         />
       )}
 
-      {showResetConfirm && (
-        <ResetConfirm onCancel={() => setShowResetConfirm(false)} onConfirm={handleResetToDefault} />
-      )}
+      {showBackups && <BackupPanel supabase={supabase} XLSX={XLSX} onClose={() => setShowBackups(false)} />}
 
       {/* ───────── 알림 ───────── */}
       {toast && (
@@ -2239,6 +2178,12 @@ export default function App({ member }) {
           data={diffModalData}
           onCancel={() => setDiffModalData(null)}
           onApply={async ({ deleteDup, deleteMissing, backup }) => {
+            // 적용 직전 서버에 자동 백업 (백업 · 복원에서 되돌릴 수 있어요)
+            const { error: backupErr } = await supabase.rpc('create_wine_backup', { p_reason: `엑셀 올리기 전 (${floorLabel(floor)})`, p_kind: 'before_sync' });
+            if (backupErr && backupErr.code !== 'PGRST202') {
+              console.warn('서버 백업 실패:', backupErr);
+              showToast('서버 백업은 못 했지만 계속 진행해요.');
+            }
             if (backup) await handleDownloadExcel();
             const del = new Set([
               ...(deleteDup ? diffModalData.dupRows.map(r => r.id) : []),
@@ -2642,52 +2587,6 @@ export default function App({ member }) {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-// 초기화 전 한 번 더 확인 (실수로 누르는 것 방지: '초기화'를 직접 입력해야 실행)
-function ResetConfirm({ onCancel, onConfirm }) {
-  const [text, setText] = useState('');
-  const ready = text.trim() === '초기화';
-  return (
-    <div className="fixed inset-0 z-[55] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="reset-title">
-      <div className="bg-slate-900 border border-red-400/40 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-red-400/15 grid place-items-center shrink-0">
-            <AlertTriangle className="w-5 h-5 text-red-400" />
-          </div>
-          <div>
-            <h3 id="reset-title" className="font-bold text-white text-base">전체 재고를 초기화할까요?</h3>
-            <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
-              서버에 있는 기본 엑셀(wine_data.xlsx) 내용으로 <b className="text-red-300">모든 와인의 수량·위치·메모를 덮어쓰고, 등록한 사진도 지워져요.</b> 되돌릴 수 없으니, 먼저 엑셀 다운로드로 지금 상태를 저장해 두세요.
-            </p>
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="reset-confirm-input" className="block text-xs text-slate-400">계속하려면 <b className="text-slate-200">초기화</b>라고 입력하세요</label>
-          <input
-            id="reset-confirm-input"
-            type="text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            autoFocus
-            className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-red-400"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={onCancel} className="flex-1 py-2.5 bg-slate-800 text-slate-200 rounded-xl text-sm">
-            취소
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={!ready}
-            className="flex-1 py-2.5 bg-red-500 hover:bg-red-400 text-white rounded-xl text-sm font-bold disabled:opacity-40 disabled:hover:bg-red-500"
-          >
-            초기화 실행
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

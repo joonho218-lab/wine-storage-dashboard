@@ -7,7 +7,7 @@ export default function SyncReview({ data, onCancel, onApply }) {
   const { diffs, dupRows, missingRows, newCount, excelCount, excelBottles, serverCount, serverBottles } = data;
   const [deleteDup, setDeleteDup] = useState(dupRows.length > 0);
   const [deleteMissing, setDeleteMissing] = useState(false);
-  const [backup, setBackup] = useState(true);
+  const [backup, setBackup] = useState(false);
   const [open, setOpen] = useState(dupRows.length > 0 ? 'dup' : diffs.length > 0 ? 'diff' : 'missing');
 
   const deleting = (deleteDup ? dupRows.length : 0) + (deleteMissing ? missingRows.length : 0);
@@ -137,7 +137,7 @@ export default function SyncReview({ data, onCancel, onApply }) {
 
           <label className="flex items-center gap-2.5 px-1 text-xs text-slate-300 cursor-pointer">
             <input type="checkbox" checked={backup} onChange={(e) => setBackup(e.target.checked)} className="w-4 h-4 accent-rose-500" />
-            적용 전에 지금 상태를 엑셀로 내려받기 (되돌릴 때 필요)
+            적용 전에 지금 상태를 엑셀로도 내려받기 (서버에는 자동으로 백업돼요)
           </label>
 
           {deleting > 0 && (
