@@ -36,6 +36,10 @@ https://wine-storage-dashboard.vercel.app/
 - 점검 필요: src/lib/checks.js + src/components/CheckPanel.jsx
 - 여러 와인 한 번에 등록: src/components/BulkAdd.jsx (탭// 구분 붙여넣기)
 - 사진 등록: src/lib/labelScan.js → wine-label-scan 함수 (최대 10장, 앞면·뒷면 묶기)
+- 박스 칸: wines.boxes = [{place, box, qty}] (database/wine-boxes.sql). 계산은 src/lib/boxes.js — 입출고 창의 박스 칩 · 옮기기 · 박스 고치기
+- 재고 실사: src/lib/stocktake.js(칸 나누기 · 차이 계산) + src/components/StockTake.jsx — 센 값은 기기 localStorage, 반영 전 자동 백업, 이력 사유 '재고 실사'
+- 박스 QR 라벨: src/components/BoxLabels.jsx (qrcode, A4 21칸 63.5×38.1mm). QR 주소 ?box=번호&f=장소 → App이 그 탭 + '박스 번호' 검색으로 열어요
+- 계산 시험: node tests/stocktake.test.mjs (가짜 데이터만)
 - 엑셀 다운로드: src/lib/exportExcel.js (ExcelJS를 CDN에서 불러와 스타일 적용, 실패하면 기본 엑셀)
     - '와인재고현황' 시트 앞 11칸은 '새 엑셀 올리기'가 읽는 형식이라 순서·이름을 바꾸면 안 돼요.
 - 병 사진(정적 파일): public/wines/
