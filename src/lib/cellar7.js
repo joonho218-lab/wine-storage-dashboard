@@ -2,7 +2,7 @@
 //  · 탕비실 셀러: 조리대 아래 작은 셀러 — 보관위치 '7층 와인셀러(탕비실)' (예전 '7층' · '7층 와인셀러'도 여기)
 //  · 회의실 셀러: 회의실 안 큰 셀러 — 보관위치 '7층 와인셀러(회의실,3층)'처럼 층까지 적어요
 // 회의실 셀러의 'N층'은 건물 층처럼 맨 아래가 1층이에요 (MEETING_BOTTOM_UP).
-// 박스 칸의 층 칸(예: '3층')이 있으면 그걸 먼저 써요. 선반을 모르는 병은 '층 미정' 줄에 모여요.
+// 보관위치의 층이 기준이고, 없을 때만 박스 칸의 층 칸(예: '3단')을 봐요. 선반을 모르는 병은 '층 미정' 줄에 모여요.
 import { boxesWithQty } from './boxes.js';
 import { wineType } from './wineType.js';
 
@@ -63,24 +63,25 @@ export function buildCellars(rows) {
     const cellar = byId[cellarIdOf(row.rack)];
     cellar.total += cur;
     cellar.kinds += 1;
-    const entries = boxesWithQty(row);
     let placed = 0;
-    entries.forEach((e) => {
-      const n = shelfOf(e.place);
-      const qty = e.qty ?? 0;
-      if (!n || n > cellar.shelves.length || qty <= 0) return;
+    const addTo = (n, qty) => {
       const shelf = cellar.shelves[n - 1];
       shelf.items.push({ row, qty });
       shelf.total += qty;
       placed += qty;
-    });
-    // 박스 칸에 선반이 없으면 보관위치의 층으로
+    };
+    // 보관위치에 층이 적혀 있으면 그게 기준이에요 (회의실 셀러: '7층 와인셀러(회의실,3층)')
     const rackShelf = shelfFromRack(row.rack);
-    if (cur > placed && rackShelf && rackShelf <= cellar.shelves.length) {
-      const shelf = cellar.shelves[rackShelf - 1];
-      shelf.items.push({ row, qty: cur - placed });
-      shelf.total += cur - placed;
-      placed = cur;
+    if (rackShelf && rackShelf <= cellar.shelves.length) {
+      addTo(rackShelf, cur);
+    } else {
+      // 보관위치에 층이 없으면 박스 칸의 층 칸(예: '3단')으로
+      boxesWithQty(row).forEach((e) => {
+        const n = shelfOf(e.place);
+        const qty = e.qty ?? 0;
+        if (!n || n > cellar.shelves.length || qty <= 0 || placed + qty > cur) return;
+        addTo(n, qty);
+      });
     }
     if (cur > placed) {
       cellar.loose.items.push({ row, qty: cur - placed });
