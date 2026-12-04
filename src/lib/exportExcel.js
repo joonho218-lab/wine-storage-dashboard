@@ -1,3 +1,4 @@
+import { boxesText } from './boxes.js';
 // 보기 좋은 재고 엑셀 만들기 (ExcelJS 사용).
 // 주의: '와인재고현황' 시트 이름과 머리글(원산지 · 와인명(한글) · 빈티지 · 보관위치 · 총 입고량 · 총 출고량 ·
 // 현재고 · 상태 · 비고 · 이미지링크 · 영문명)과 순서는 '새 엑셀 올리기'가 그대로 읽을 수 있게 유지해야 해요.
@@ -132,8 +133,9 @@ export function buildWorkbook(ExcelJS, { stock, logs = [], who = '', now = new D
     headerFooter: { oddFooter: '&C&8&P / &N 쪽' },
   });
   // 앞 11칸은 '새 엑셀 올리기'용 그대로, 뒤 4칸(종류 · 구역 분류 · 연대 · 병 크기)은 요약 계산용이에요.
-  const headers = ['원산지', '와인명(한글)', '빈티지', '보관위치', '총 입고량', '총 출고량', '현재고', '상태', '비고', '이미지링크', '영문명', '종류', '구역 분류', '연대', '병 크기'];
-  const widths = [9, 40, 8, 15, 9, 9, 9, 9, 24, 11, 46, 15, 19, 13, 9];
+  // 맨 뒤 '박스'는 박스 칸(층 · 박스 번호 · 병 수)을 글로 보여 줘요 (읽기용)
+  const headers = ['원산지', '와인명(한글)', '빈티지', '보관위치', '총 입고량', '총 출고량', '현재고', '상태', '비고', '이미지링크', '영문명', '종류', '구역 분류', '연대', '병 크기', '박스'];
+  const widths = [9, 40, 8, 15, 9, 9, 9, 9, 24, 11, 46, 15, 19, 13, 9, 40];
   ws.columns = widths.map((w) => ({ width: w }));
   titleBlock(ws, `서울석유 ${place} 재고현황`, `기준 ${when}  ·  ${rows.length}개 항목  ·  총 ${totalBottles.toLocaleString()}병${who ? `  ·  내려받은 사람 ${who}` : ''}  ·  보관위치 순 정렬`, headers.length);
   headerRow(ws, 4, headers);
@@ -161,6 +163,7 @@ export function buildWorkbook(ExcelJS, { stock, logs = [], who = '', now = new D
       zoneOf(r.rack),
       decadeOf(r.vintage),
       sizeOf(r),
+      Array.isArray(r.boxes) ? boxesText(r.boxes) : '',
     ];
     row.height = 19;
     row.eachCell({ includeEmpty: true }, (c, col) => {

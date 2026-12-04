@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { X, Minus, Plus, Edit3, ExternalLink, Camera, MapPin, ZoomIn, AlertTriangle } from 'lucide-react';
+import BoxEditor from './BoxEditor';
 import { BottleIcon } from './icons';
 import { OUT_PURPOSES, IN_PURPOSES, rackLabel, vivinoSearchUrl } from '../lib/wine';
-import { boxesWithQty, boxTotal } from '../lib/boxes';
+import { boxesWithQty, boxTotal, spotKey, boxLabel } from '../lib/boxes';
 
 // 와인을 고른 뒤 입고/출고를 기록하는 패널.
 // 모바일에서는 아래에서 올라오는 시트, PC에서는 오른쪽 패널로 쓰입니다.
@@ -19,6 +20,9 @@ export default function RecordPanel({
   onEditEnglish,
   onEditImage,
   onZoom,
+  onMove,
+  onSaveBoxes,
+  moveRacks = [],
 }) {
   const row = group.rows.find((r) => r.id === selectedRowId) || group.rows[0];
   const [type, setType] = useState('out');
@@ -27,10 +31,15 @@ export default function RecordPanel({
   const [detail, setDetail] = useState('');
   const [saving, setSaving] = useState(false);
   const [doneMsg, setDoneMsg] = useState('');
-  // 어느 박스에서 빼는지/넣는지 ('' = 아직 안 고름, '모름' = 박스 모름)
+  // 어느 박스(칸)에서 빼는지/넣는지 ('' = 아직 안 고름, '모름' = 박스 모름, 그 밖 = 칸 key)
   const [box, setBox] = useState('');
   const boxes = useMemo(() => (row ? boxesWithQty(row) : []), [row]);
   const boxSum = useMemo(() => (row ? boxTotal(row) : null), [row]);
+  // 옮기기: 옮길 곳
+  const [toRack, setToRack] = useState('');
+  const [toPlace, setToPlace] = useState('');
+  const [toBox, setToBox] = useState('');
+  const [editBoxes, setEditBoxes] = useState(false);
 
   useEffect(() => {
     setQty(1);
@@ -39,8 +48,9 @@ export default function RecordPanel({
 
   // 박스가 하나면 자동으로 골라요
   useEffect(() => {
-    setBox(boxes.length === 1 ? boxes[0].no : '');
+    setBox(boxes.length === 1 ? spotKey(boxes[0]) : '');
   }, [row?.id, row?.note, boxes]);
+  useEffect(() => { setToRack(row?.rack || ''); setToPlace(''); setToBox(''); }, [row?.id, row?.rack]);
 
   useEffect(() => {
     setPurpose('');
@@ -64,21 +74,32 @@ export default function RecordPanel({
 
   const current = row.currentQty || 0;
   const maxOut = Math.max(0, current);
-  const after = type === 'out' ? current - qty : current + qty;
-  const pickedBox = boxes.find((b) => b.no === box) || null;
-  const boxShort = type === 'out' && pickedBox && pickedBox.qty != null && qty > pickedBox.qty;
+  const isMove = type === 'move';
+  const takes = type === 'out' || isMove; // 빼는 쪽 (출고 · 옮기기)
+  const after = isMove ? current : type === 'out' ? current - qty : current + qty;
+  const pickedBox = boxes.find((b) => spotKey(b) === box) || null;
+  const boxShort = takes && pickedBox && pickedBox.qty != null && qty > pickedBox.qty;
   const needBox = boxes.length > 1 && box === '';
-  const outBlocked = (type === 'out' && qty > maxOut) || boxShort;
+  const toSpot = toPlace.trim() || toBox.trim() ? { place: toPlace.trim() || null, box: toBox.trim() || null } : null;
+  const moveSameNoSpot = isMove && toRack === row.rack && !toSpot;
+  const outBlocked = (takes && qty > maxOut) || boxShort || moveSameNoSpot || (isMove && !toRack);
   const purposes = type === 'out' ? OUT_PURPOSES : IN_PURPOSES;
-  const typeLabel = type === 'out' ? '출고' : '입고';
+  const typeLabel = isMove ? '옮기기' : type === 'out' ? '출고' : '입고';
+  // 옮길 곳 고르기: 층 · 렉 · 바닥 예시 (그 보관위치에 이미 있는 칸 + 기본)
+  const placeHints = ['1층', '2층', '3층', '4층', 'C렉 1열', 'B렉 1열', 'U렉 1열', 'I렉 1열', '앞 바닥', '옆 바닥'];
 
   const submit = async () => {
     if (saving || qty < 1 || outBlocked || needBox) return;
     setSaving(true);
-    const ok = await onRecord(row, type, qty, purpose, detail.trim(), pickedBox ? pickedBox.no : null);
+    const spot = pickedBox ? { place: pickedBox.place ?? null, box: pickedBox.box ?? null } : null;
+    const ok = isMove
+      ? await onMove({ row, qty, fromSpot: spot, toRack, toSpot, memo: detail.trim() })
+      : await onRecord(row, type, qty, purpose, detail.trim(), spot);
     setSaving(false);
     if (ok) {
-      setDoneMsg(`${row.vintage} ${pickedBox ? `박스 ${pickedBox.no} ` : ''}${typeLabel} ${qty}병을 기록했어요`);
+      setDoneMsg(isMove
+        ? `${qty}병을 ${rackLabel(toRack)}${toSpot ? ` ${boxLabel(toSpot)}` : ''}(으)로 옮겼어요`
+        : `${row.vintage} ${pickedBox ? `${boxLabel(pickedBox)} ` : ''}${typeLabel} ${qty}병을 기록했어요`);
       setQty(1);
       setDetail('');
     }
@@ -201,10 +222,11 @@ export default function RecordPanel({
 
         {/* 구분 */}
         <div className="mt-4 mb-2 text-xs text-slate-400">구분</div>
-        <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="입고 또는 출고">
+        <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="입고 · 출고 · 옮기기">
           {[
             ['in', '입고 +'],
             ['out', '출고 −'],
+            ['move', '옮기기 ⇄'],
           ].map(([v, label]) => (
             <button
               key={v}
@@ -216,7 +238,9 @@ export default function RecordPanel({
                 type === v
                   ? v === 'out'
                     ? 'border-wine bg-wine/15 text-rose-100 font-semibold'
-                    : 'border-emerald-500/70 bg-emerald-500/10 text-emerald-100 font-semibold'
+                    : v === 'move'
+                      ? 'border-sky-400/70 bg-sky-400/10 text-sky-100 font-semibold'
+                      : 'border-emerald-500/70 bg-emerald-500/10 text-emerald-100 font-semibold'
                   : 'border-slate-750 bg-slate-900 text-slate-300 hover:border-slate-600'
               }`}
             >
@@ -226,28 +250,33 @@ export default function RecordPanel({
         </div>
 
         {/* 박스 */}
-        {boxes.length > 0 && (
+        {(boxes.length > 0 || onSaveBoxes) && (
           <>
-            <div className="flex items-center justify-between mt-4 mb-2 text-xs text-slate-400">
-              <span>{type === 'out' ? '어느 박스에서 빼나요?' : '어느 박스에 넣나요?'}</span>
-              {boxSum != null && <span className="tabular">박스 합계 {boxSum}병</span>}
+            <div className="flex items-center justify-between gap-2 mt-4 mb-2 text-xs text-slate-400">
+              <span>{boxes.length === 0 ? '박스' : takes ? '어느 박스에서 빼나요?' : '어느 박스에 넣나요?'}</span>
+              <span className="flex items-center gap-2">
+                {boxSum != null && <span className="tabular">박스 합계 {boxSum}병</span>}
+                {onSaveBoxes && <button type="button" onClick={() => setEditBoxes(true)} className="text-gold underline underline-offset-2">박스 고치기</button>}
+              </span>
             </div>
+            {boxes.length === 0 && <p className="text-[length:calc(11.5px*var(--fs,1))] text-slate-500">아직 박스 정보가 없어요. '박스 고치기'로 층 · 박스 번호를 적을 수 있어요.</p>}
             <div className="flex flex-wrap gap-1.5">
               {boxes.map((b) => {
-                const empty = type === 'out' && b.qty === 0;
+                const k = spotKey(b);
+                const empty = takes && b.qty === 0;
                 return (
                   <button
-                    key={b.no}
+                    key={k}
                     type="button"
                     disabled={empty}
-                    onClick={() => setBox(box === b.no && boxes.length > 1 ? '' : b.no)}
-                    aria-pressed={box === b.no}
+                    onClick={() => setBox(box === k && boxes.length > 1 ? '' : k)}
+                    aria-pressed={box === k}
                     className={`min-h-[40px] px-2.5 rounded-xl border text-[length:calc(12.5px*var(--fs,1))] tabular flex flex-col items-center justify-center leading-tight transition disabled:opacity-35 ${
-                      box === b.no ? 'border-gold bg-gold/10 text-slate-100' : 'border-slate-750 bg-slate-900 text-slate-300 hover:border-slate-600'
+                      box === k ? 'border-gold bg-gold/10 text-slate-100' : 'border-slate-750 bg-slate-900 text-slate-300 hover:border-slate-600'
                     }`}
                   >
-                    <span><b className="font-semibold">박스 {b.no}</b> {b.qty != null ? `${b.qty}병` : '?병'}</span>
-                    {b.level != null && <span className="text-[length:calc(10px*var(--fs,1))] text-slate-500">{b.level}층</span>}
+                    <span><b className="font-semibold">{b.box ? `박스 ${b.box}` : '낱개'}</b> {b.qty != null ? `${b.qty}병` : '?병'}</span>
+                    {b.place && <span className="text-[length:calc(10px*var(--fs,1))] text-slate-500">{b.place}</span>}
                   </button>
                 );
               })}
@@ -265,10 +294,33 @@ export default function RecordPanel({
             {boxSum != null && boxSum !== current && (
               <p className="mt-1.5 text-[length:calc(11.5px*var(--fs,1))] text-amber-200">
                 박스 합계({boxSum}병)와 재고({current}병)가 달라요.{' '}
-                <button type="button" onClick={() => onEditNote(row)} className="underline underline-offset-2">메모에서 박스 병 수 고치기</button>
+                {onSaveBoxes
+                  ? <button type="button" onClick={() => setEditBoxes(true)} className="underline underline-offset-2">박스 병 수 고치기</button>
+                  : <button type="button" onClick={() => onEditNote(row)} className="underline underline-offset-2">메모에서 박스 병 수 고치기</button>}
               </p>
             )}
             {needBox && <p className="mt-1.5 text-[length:calc(11.5px*var(--fs,1))] text-slate-400">박스를 고르면 그 박스의 병 수도 같이 바뀌어요. 모르면 '박스 모름'을 눌러 주세요.</p>}
+          </>
+        )}
+
+        {/* 옮길 곳 */}
+        {isMove && (
+          <>
+            <div className="mt-4 mb-2 text-xs text-slate-400">어디로 옮기나요?</div>
+            <div className="space-y-2">
+              <select value={toRack} onChange={(e) => setToRack(e.target.value)} aria-label="옮길 보관위치"
+                className="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-750 text-sm text-slate-100 focus:outline-none focus:border-sky-400">
+                {[row.rack, ...moveRacks.filter((r) => r !== row.rack)].map((r) => <option key={r} value={r}>{r === row.rack ? `${rackLabel(r)} (지금 위치)` : rackLabel(r)}</option>)}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <input list="move-place-hints" value={toPlace} onChange={(e) => setToPlace(e.target.value)} placeholder="층 · 렉 · 바닥 (예: 2층)"
+                  className="h-11 px-3 rounded-xl bg-slate-900 border border-slate-750 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+                <input value={toBox} onChange={(e) => setToBox(e.target.value)} placeholder="박스 번호 (예: 200)" inputMode="numeric"
+                  className="h-11 px-3 rounded-xl bg-slate-900 border border-slate-750 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+                <datalist id="move-place-hints">{placeHints.map((h) => <option key={h} value={h} />)}</datalist>
+              </div>
+              {moveSameNoSpot && <p className="text-[length:calc(11.5px*var(--fs,1))] text-slate-400">같은 보관위치 안에서는 옮길 층이나 박스 번호를 적어 주세요.</p>}
+            </div>
           </>
         )}
 
@@ -297,11 +349,13 @@ export default function RecordPanel({
             <div className={`text-[length:calc(11.5px*var(--fs,1))] tabular -mt-0.5 ${outBlocked ? 'text-red-300' : 'text-slate-400'}`}>
               {boxShort
                 ? `박스 ${pickedBox.no}에는 ${pickedBox.qty}병뿐이에요`
-                : outBlocked
-                  ? `현재 ${current}병이라 ${qty}병은 출고할 수 없어요`
-                  : <>기록 후 {row.vintage} 재고 {current}병 → <b className="text-slate-100">{after}병</b></>}
-              {!outBlocked && pickedBox && pickedBox.qty != null && !pickedBox.implied && (
-                <span className="block">박스 {pickedBox.no}: {pickedBox.qty}병 → <b className="text-slate-100">{type === 'out' ? pickedBox.qty - qty : pickedBox.qty + qty}병</b></span>
+                : (takes && qty > maxOut)
+                  ? `현재 ${current}병이라 ${qty}병은 ${isMove ? '옮길' : '출고할'} 수 없어요`
+                  : isMove
+                    ? <>{rackLabel(row.rack)}{pickedBox ? ` ${boxLabel(pickedBox)}` : ''} → <b className="text-slate-100">{rackLabel(toRack)}{toSpot ? ` ${boxLabel(toSpot)}` : ''}</b></>
+                    : <>기록 후 {row.vintage} 재고 {current}병 → <b className="text-slate-100">{after}병</b></>}
+              {!outBlocked && !isMove && pickedBox && pickedBox.qty != null && !pickedBox.implied && (
+                <span className="block">{boxLabel(pickedBox)}: {pickedBox.qty}병 → <b className="text-slate-100">{type === 'out' ? pickedBox.qty - qty : pickedBox.qty + qty}병</b></span>
               )}
             </div>
           </div>
@@ -317,10 +371,10 @@ export default function RecordPanel({
 
         {/* 사용처 */}
         <div className="flex items-center justify-between mt-4 mb-2 text-xs text-slate-400">
-          <span>{type === 'out' ? '사용처 / 인수자' : '입고 사유'}</span>
+          <span>{isMove ? '메모 (선택)' : type === 'out' ? '사용처 / 인수자' : '입고 사유'}</span>
           <span className="text-[length:calc(11px*var(--fs,1))] text-slate-500">이력에 함께 저장돼요</span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        {!isMove && <div className="flex flex-wrap gap-1.5">
           {purposes.map((p) => (
             <button
               key={p}
@@ -334,7 +388,7 @@ export default function RecordPanel({
               {p}
             </button>
           ))}
-        </div>
+        </div>}
         <input
           type="text"
           value={detail}
@@ -342,7 +396,7 @@ export default function RecordPanel({
           onKeyDown={(e) => {
             if (e.key === 'Enter') submit();
           }}
-          placeholder={type === 'out' ? '예: 태남석유 대표 선물, 김부장 인수' : '예: 나라셀러 구매분'}
+          placeholder={isMove ? '예: 박스 정리, 행사 준비' : type === 'out' ? '예: 태남석유 대표 선물, 김부장 인수' : '예: 나라셀러 구매분'}
           className="mt-2 w-full h-11 px-3.5 rounded-xl bg-slate-900 border border-slate-750 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-wine"
         />
 
@@ -351,11 +405,15 @@ export default function RecordPanel({
           onClick={submit}
           disabled={saving || outBlocked || needBox}
           className={`mt-4 w-full h-12 rounded-2xl text-[length:calc(15px*var(--fs,1))] font-bold text-white transition disabled:opacity-50 ${
-            type === 'out' ? 'bg-wine hover:bg-rose-600 shadow-lg shadow-wine/30' : 'bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-900/40'
+            type === 'out' ? 'bg-wine hover:bg-rose-600 shadow-lg shadow-wine/30' : isMove ? 'bg-sky-600 hover:bg-sky-500 shadow-lg shadow-sky-900/40' : 'bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-900/40'
           }`}
         >
-          {saving ? '기록 중…' : `${typeLabel} ${qty}병 기록하기`}
+          {saving ? '기록 중…' : isMove ? `${qty}병 옮기기` : `${typeLabel} ${qty}병 기록하기`}
         </button>
+        {editBoxes && (
+          <BoxEditor row={row} entries={boxes} onClose={() => setEditBoxes(false)}
+            onSave={async (entries) => { const ok = await onSaveBoxes(row, entries); if (ok) setEditBoxes(false); return ok; }} />
+        )}
         {doneMsg && (
           <p className="mt-2 text-center text-xs text-emerald-300" role="status">
             {doneMsg}

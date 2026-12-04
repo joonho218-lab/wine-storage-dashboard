@@ -118,7 +118,7 @@ export function buildSamdoScene(stock) {
   stock.forEach((row) => {
     const sec = samdoSection(row.rack);
     if (shelves.has(sec)) {
-      const places = parseShelfPlaces(row.note, sec);
+      const places = shelfPlacesOf(row, sec);
       if (!places.length) { unplaced.push(row); return; }
       const levels = shelves.get(sec);
       places.forEach((p) => {
@@ -136,7 +136,7 @@ export function buildSamdoScene(stock) {
       return;
     }
     if (sec === '중앙셀러') {
-      const places = parseCellarPlaces(row.note, sec);
+      const places = cellarPlacesOf(row, sec);
       if (!places.length) { unplaced.push(row); return; }
       places.forEach((p) => {
         const only = places.length === 1;
@@ -183,4 +183,43 @@ export function buildSamdoScene(stock) {
     side: [...side.values()].sort(order),
     unplaced,
   };
+}
+
+// ── 박스 칸(wines.boxes)이 있으면 그걸로, 없으면 비고 글자로 위치를 읽어요 ──
+// 결과 모양은 parseShelfPlaces / parseCellarPlaces와 같아요 (랙 맵 · 3D가 그대로 써요)
+export function shelfPlacesOf(row, section) {
+  if (!Array.isArray(row.boxes)) return parseShelfPlaces(row.note, section);
+  const byLevel = new Map();
+  row.boxes.forEach((e) => {
+    const m = String(e.place || '').match(/^(\d+)층$/);
+    if (!m) return;
+    const lv = Number(m[1]);
+    if (!byLevel.has(lv)) byLevel.set(lv, []);
+    byLevel.get(lv).push(e);
+  });
+  return [...byLevel.entries()].sort((a, b) => a[0] - b[0]).map(([level, es]) => {
+    const known = es.filter((e) => e.qty != null);
+    return {
+      level,
+      boxes: es.filter((e) => e.box).map((e) => ({ no: String(e.box), qty: e.qty ?? null })),
+      loose: es.some((e) => !e.box),
+      box: false,
+      qty: known.length ? known.reduce((s, e) => s + e.qty, 0) : null,
+      text: es.map((e) => (e.box ? `박스 ${e.box}${e.qty != null ? `(${e.qty})` : ''}` : `낱개${e.qty != null ? `(${e.qty})` : ''}`)).join('·'),
+    };
+  });
+}
+
+export function cellarPlacesOf(row, section = '중앙셀러') {
+  if (!Array.isArray(row.boxes)) return parseCellarPlaces(row.note, section);
+  const out = [];
+  row.boxes.forEach((e) => {
+    const place = String(e.place || '');
+    const m = place.match(/^([A-Z])렉\s*(\d+)열$/);
+    if (m) { out.push({ rack: m[1], col: Number(m[2]), qty: e.qty ?? null }); return; }
+    if (place.includes('바닥')) {
+      out.push({ floor: true, side: place.includes('옆'), qty: e.qty ?? null, text: e.box ? `박스 ${e.box}${e.qty != null ? `(${e.qty})` : ''}` : '' });
+    }
+  });
+  return out;
 }

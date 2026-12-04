@@ -24,7 +24,8 @@ import EnglishBulkEdit from './components/EnglishBulkEdit';
 import { scanWinePhotos, matchExisting, MAX_SCAN_PHOTOS } from './lib/labelScan';
 import { findIssues } from './lib/checks';
 import { prepareQuery, matchesQuery, searchKey, boxTokens, boxQuery } from './lib/search';
-import { adjustBoxInNote } from './lib/boxes';
+import { boxesOf, hasBoxes, legacyBoxes, addToSpot, boxLabel, stripPlaceFromNote } from './lib/boxes';
+import BoxMigrate from './components/BoxMigrate';
 import { downloadStyledExcel } from './lib/exportExcel';
 import { MoreIcon, InOutIcon, ListIcon } from './components/icons';
 import {
@@ -363,6 +364,7 @@ function mapFromDb(row, existingWine = null) {
     status: row.status,
     note: row.note,
     customImage: image,
+    boxes: Array.isArray(row.boxes) ? row.boxes : null,
   };
 }
 
@@ -555,21 +557,19 @@ export default function App({ member }) {
 
   // 입고(+)/출고(-) 기록. 성공하면 true를 돌려줍니다.
   // noteChange: { prev, next } — 박스 병 수가 바뀌면 메모도 함께 바꿔요 (이력 한 줄로 남도록 DB 함수 하나로)
-  const handleQtyChange = async (id, delta, reason = '수동 조정', noteChange = null) => {
+  // boxChange: { expected, next, note? } — 박스 병 수가 바뀌면 박스 칸도 함께 (이력 한 줄)
+  const handleQtyChange = async (id, delta, reason = '수동 조정', boxChange = null) => {
     if (!Number.isInteger(delta) || !delta) return false;
-    const withNote = noteChange && noteChange.next !== noteChange.prev;
-    let { data, error } = withNote
-      ? await supabase.rpc('change_wine_quantity_box', { p_wine_id: id, p_delta: delta, p_reason: reason, p_expected_note: noteChange.prev, p_note: noteChange.next })
+    let { data, error } = boxChange
+      ? await supabase.rpc('change_wine_quantity_boxes', {
+        p_wine_id: id, p_delta: delta, p_reason: reason,
+        p_expected_boxes: boxChange.expected ?? null, p_boxes: boxChange.next ?? null, p_note: boxChange.note ?? null,
+      })
       : await supabase.rpc('change_wine_quantity', { p_wine_id: id, p_delta: delta, p_reason: reason });
-    // DB 함수(database/box-quantity.sql)를 아직 안 만들었으면: 수량 기록 후 메모를 따로 고쳐요
-    if (withNote && error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) {
+    // 서버에 박스 함수가 아직 없으면: 수량만 기록해요
+    if (boxChange && error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) {
       ({ data, error } = await supabase.rpc('change_wine_quantity', { p_wine_id: id, p_delta: delta, p_reason: reason }));
-      if (!error) {
-        const { data: noted, error: noteErr } = await supabase.from('wines').update({ note: noteChange.next })
-          .eq('id', id).eq('note', noteChange.prev).select().maybeSingle();
-        if (noteErr || !noted) alert('수량은 기록했는데 박스 병 수 메모는 못 바꿨어요. 메모를 직접 고쳐 주세요.');
-        else data = noted;
-      }
+      if (!error) showToast('수량은 기록했어요. 박스 병 수는 서버 준비 뒤에 반영돼요.');
     }
     if (error) {
       alert(error.message || '저장하지 못했어요. 다시 시도해 주세요.');
@@ -579,14 +579,85 @@ export default function App({ member }) {
     return true;
   };
 
-  const handleRecord = async (row, type, qty, purpose, detail, box = null) => {
+  // 박스 칸으로 저장할 값: 박스 칸이 없던 와인이면 메모에서 읽은 박스로 시작하고, 메모의 위치 글은 빼요
+  const boxBase = (row) => ({
+    expected: hasBoxes(row) ? row.boxes : null,
+    entries: boxesOf(row),
+    note: hasBoxes(row) ? null : (legacyBoxes(row).length ? stripPlaceFromNote(row) : null),
+  });
+
+  // spot: 고른 박스 칸 ({ place, box }) — 없으면 박스와 상관없이 수량만
+  const handleRecord = async (row, type, qty, purpose, detail, spot = null) => {
     const label = type === 'out' ? '출고' : '입고';
     const delta = type === 'out' ? -qty : qty;
-    const reason = [label, box ? `박스 ${box}` : '', purpose, detail].filter(Boolean).join(' · ');
-    const nextNote = box ? adjustBoxInNote(row.note, box, delta) : null;
-    const ok = await handleQtyChange(row.id, delta, reason, nextNote != null ? { prev: row.note || '', next: nextNote } : null);
+    const reason = [label, spot ? boxLabel(spot) : '', purpose, detail].filter(Boolean).join(' · ');
+    let boxChange = null;
+    if (spot) {
+      const base = boxBase(row);
+      const next = addToSpot(base.entries, spot, delta);
+      if (next === null) { alert(`${boxLabel(spot)}에는 그만큼 없어요. 박스 병 수를 확인해 주세요.`); return false; }
+      boxChange = { expected: base.expected, next, note: base.note };
+    }
+    const ok = await handleQtyChange(row.id, delta, reason, boxChange);
     if (ok) showToast(`${row.name} ${row.vintage} · ${label} ${qty}병 기록됨`);
     return ok;
+  };
+
+  // 몇 줄만 서버에서 다시 읽어 화면에 반영 (옮기기 · 박스 고치기 뒤)
+  const refreshRows = async (ids) => {
+    const { data } = await supabase.from('wines').select('*').in('id', ids);
+    if (!data) return;
+    setStockData(prev => {
+      const fresh = new Map(data.map(r => [Number(r.id), r]));
+      const known = new Set(prev.map(w => w.id));
+      const next = prev.map(w => (fresh.has(w.id) ? mapFromDb(fresh.get(w.id), w) : w));
+      data.forEach(r => { if (!known.has(Number(r.id))) next.unshift(mapFromDb(r)); });
+      return next;
+    });
+  };
+
+  // 와인 옮기기: fromSpot(박스) → toRack(보관위치) · toSpot(층·렉·바닥 + 박스)
+  const handleMove = async ({ row, qty, fromSpot, toRack, toSpot, memo }) => {
+    const src = boxBase(row);
+    if (src.note !== null) { alert('이 와인은 박스 정보가 아직 메모에 있어요. 먼저 \'박스 정보 옮기기\'를 해 주세요.'); return false; }
+    let srcNext = fromSpot ? addToSpot(src.entries, fromSpot, -qty) : src.entries.map(e => ({ ...e }));
+    if (srcNext === null) { alert(`${boxLabel(fromSpot)}에는 그만큼 없어요.`); return false; }
+    const same = toRack === row.rack;
+    let dst = null; let dstNext = null; let dstExpected = null;
+    if (same) {
+      if (!toSpot) { alert('같은 보관위치 안에서는 옮길 박스(층·박스 번호)를 적어 주세요.'); return false; }
+      srcNext = addToSpot(srcNext, toSpot, qty);
+    } else {
+      dst = stockData.find(w => w.id !== row.id && w.name === row.name && String(w.vintage) === String(row.vintage) && w.rack === toRack) || null;
+      const dstEntries = dst ? boxesOf(dst) : [];
+      dstExpected = dst && hasBoxes(dst) ? dst.boxes : null;
+      dstNext = toSpot ? addToSpot(dstEntries, toSpot, qty) : (dst ? (hasBoxes(dst) ? dst.boxes : null) : null);
+    }
+    const where = [rackLabel(toRack), toSpot ? boxLabel(toSpot) : ''].filter(Boolean).join(' ');
+    const reason = ['이동', `${fromSpot ? boxLabel(fromSpot) : rackLabel(row.rack)} → ${where}`, `${qty}병`, memo].filter(Boolean).join(' · ');
+    const { data, error } = await supabase.rpc('move_wine_bottles', {
+      p_from_id: row.id, p_qty: qty, p_to_rack: toRack,
+      p_src_expected: src.expected, p_src_boxes: srcNext.length ? srcNext : (src.expected === null && !fromSpot ? null : []),
+      p_dst_id: dst ? dst.id : null, p_dst_expected: dstExpected, p_dst_boxes: dstNext,
+      p_reason: reason,
+    });
+    if (error) { alert(error.message || '옮기지 못했어요. 다시 시도해 주세요.'); return false; }
+    await refreshRows([data.from_id, data.to_id]);
+    showToast(`${row.name} ${row.vintage} · ${qty}병 옮김 → ${where}`);
+    return true;
+  };
+
+  // 박스 고치기: 한 와인의 박스 칸 목록을 저장
+  const handleSaveBoxes = async (row, entries) => {
+    const base = boxBase(row);
+    const item = { id: row.id, expected_boxes: base.expected, boxes: entries };
+    if (base.note !== null) { item.expected_note = row.note || ''; item.note = base.note; }
+    const { data, error } = await supabase.rpc('set_wine_boxes', { p_items: [item], p_reason: '박스 고치기' });
+    if (error) { alert(error.message || '저장하지 못했어요.'); return false; }
+    if (data?.skipped?.length) { alert('그사이 다른 사람이 이 와인을 바꿨어요. 새로고침 후 다시 해 주세요.'); return false; }
+    await refreshRows([row.id]);
+    showToast('박스 정보를 저장했어요');
+    return true;
   };
 
   const showToast = (msg) => {
@@ -837,6 +908,7 @@ export default function App({ member }) {
       status: '정상',
       note: r.note,
       custom_image: null,
+      boxes: r.boxes && r.boxes.length ? r.boxes.map(b => ({ place: null, box: b.no, qty: b.qty })) : null,
     }));
     if (records.length) {
       const { error } = await supabase.from('wines').insert(records);
@@ -845,14 +917,14 @@ export default function App({ member }) {
     let added = 0;
     const failed = [];
     for (const { row, target } of addRows) {
-      const prevNote = target.note || '';
-      let note = prevNote;
-      row.boxes.forEach(b => {
-        const next = adjustBoxInNote(note, b.no, b.qty);
-        note = next != null ? next : [note, `박스 ${b.no}(${b.qty})`].filter(Boolean).join(' · ');
-      });
-      if (row.note && !note.includes(row.note)) note = [note, row.note].filter(Boolean).join(' · ');
-      const ok = await handleQtyChange(target.id, row.qty, '입고 · 엑셀 양식', note !== prevNote ? { prev: prevNote, next: note } : null);
+      let boxChange = null;
+      if (row.boxes.length) {
+        const base = boxBase(target);
+        let next = base.entries;
+        row.boxes.forEach(b => { next = addToSpot(next, { place: null, box: b.no }, b.qty) || next; });
+        boxChange = { expected: base.expected, next, note: base.note };
+      }
+      const ok = await handleQtyChange(target.id, row.qty, ['입고 · 엑셀 양식', row.note].filter(Boolean).join(' · '), boxChange);
       if (ok) added += 1; else failed.push(`${row.name} ${row.vintage}`);
     }
     setShowTemplateImport(false);
@@ -1331,11 +1403,15 @@ export default function App({ member }) {
   };
 
   // 검색용 키를 와인마다 한 번만 만들어 둬요 (비슷한 표기 검색: 샤또/샤토, Château/Chateau …)
+  // 메모에 박스 정보가 글자로만 있는 줄 (관리자에게 '박스 정보 옮기기' 안내)
+  const legacyBoxRows = useMemo(() => stockData.filter(w => !hasBoxes(w) && legacyBoxes(w).length > 0), [stockData]);
+  const [showBoxMigrate, setShowBoxMigrate] = useState(false);
+
   const searchIndex = useMemo(() => {
     const m = new Map();
     stockData.forEach(item => {
       const fields = [item.name, item.englishName, String(item.vintage ?? ''), item.note, item.rack];
-      m.set(item.id, { fields, keys: fields.map(searchKey), boxes: boxTokens(item.note) });
+      m.set(item.id, { fields, keys: fields.map(searchKey), boxes: boxTokens(item) });
     });
     return m;
   }, [stockData]);
@@ -1493,6 +1569,13 @@ export default function App({ member }) {
     );
   }
 
+  // 옮기기에서 고를 보관위치: 지금 장소(같은 건물) 먼저, 그다음 모든 위치
+  const moveRacks = (() => {
+    const used = [...new Set(stockData.map(w => w.rack).filter(Boolean))];
+    const all = [...new Set([...racksFor(floor).filter(r => r !== '직접입력'), ...SAMDO_RACKS, SAMDO_OUT_RACK, FLOOR4_RACK, FLOOR5_RACK, FLOOR7_RACK, ...used])];
+    return [...all.filter(r => sameSite(floorOf(r), floor)), ...all.filter(r => !sameSite(floorOf(r), floor))];
+  })();
+
   const panel = selectedGroup ? (
     <RecordPanel
       key={selectedGroup.key}
@@ -1508,6 +1591,9 @@ export default function App({ member }) {
       onEditEnglish={openEditEnglish}
       onEditImage={(row) => setEditingImageWine(row)}
       onZoom={(row) => setZoomedWine(row)}
+      onMove={handleMove}
+      onSaveBoxes={handleSaveBoxes}
+      moveRacks={moveRacks}
     />
   ) : null;
 
@@ -1781,6 +1867,12 @@ export default function App({ member }) {
 
           {/* 삼도빌딩 랙 맵: 구역·층·박스와 사진 유무 */}
           {/* 삼도빌딩 재고없음: 정리표에 없거나 위치가 비어 있던 와인 */}
+          {isAdmin && legacyBoxRows.length > 0 && (
+            <div className="rounded-2xl border border-sky-400/30 bg-sky-400/10 px-3.5 py-2.5 text-[length:calc(12.5px*var(--fs,1))] text-sky-100 flex flex-wrap items-center gap-2">
+              <span>메모에 글자로 적힌 박스 정보 <b className="tabular">{legacyBoxRows.length}줄</b>을 '박스 칸'으로 옮겨야 박스별 입출고 · 옮기기가 정확해져요.</span>
+              <button type="button" onClick={() => setShowBoxMigrate(true)} className="ml-auto px-3 py-1.5 rounded-lg bg-sky-500/80 hover:bg-sky-500 text-white font-semibold">미리 보고 옮기기</button>
+            </div>
+          )}
           {floor === 'SDX' && (
             <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 px-3.5 py-2.5 text-[length:calc(12.5px*var(--fs,1))] lg:text-[length:calc(13px*var(--fs,1))] text-amber-100 leading-relaxed">
               삼도빌딩 정리표에 없거나 위치가 비어 있던 와인이에요. 재고가 없을 수 있어 따로 모아 뒀어요.
@@ -2058,6 +2150,14 @@ export default function App({ member }) {
       )}
 
       {showBackups && <BackupPanel supabase={supabase} XLSX={XLSX} onClose={() => setShowBackups(false)} />}
+      {showBoxMigrate && (
+        <BoxMigrate rows={legacyBoxRows} supabase={supabase} onClose={() => setShowBoxMigrate(false)}
+          onDone={async (updated, skipped) => {
+            setShowBoxMigrate(false);
+            await refreshRows(legacyBoxRows.map(r => r.id));
+            showToast(`박스 정보 ${updated}줄을 옮겼어요${skipped ? ` (그사이 바뀐 ${skipped}줄은 건너뜀)` : ''}`);
+          }} />
+      )}
 
       {/* ───────── 알림 ───────── */}
       {toast && (

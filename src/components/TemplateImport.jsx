@@ -58,7 +58,7 @@ export default function TemplateImport({ floor, placeLabel, racks, defaultRack, 
     setError('');
     try {
       await onSubmit({
-        newRows: newItems.map((x) => ({ ...x.row, note: [boxText(x.row.boxes), x.row.note].filter(Boolean).join(' · ') })),
+        newRows: newItems.map((x) => ({ ...x.row })),
         addRows: doAdd.map((x) => ({ row: x.row, target: x.target })),
       });
     } catch (err) {
