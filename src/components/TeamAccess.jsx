@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import InstallButton from './InstallButton';
 import { supabase } from '../supabase';
 import { loginEmail } from '../lib/team';
 import App from '../App';
@@ -100,10 +101,11 @@ export default function TeamAccess() {
   }
 
   return <>
-    <div className="sticky top-0 z-40 bg-slate-900 border-b border-slate-700 text-slate-200 flex flex-wrap gap-3 items-center px-4 py-2 text-xs">
+    <div className="sticky top-0 z-40 bg-slate-900 border-b border-slate-700 text-slate-200 flex flex-wrap gap-3 items-center px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-xs">
       <strong>{member.display_name} · {member.role === 'admin' ? '관리자' : '팀원'}</strong>
       <span className="text-slate-400 mr-auto">변경 내용은 이름과 함께 기록됩니다</span>
       {member.role === 'admin' && <button onClick={() => setManaging(true)}>팀원 관리</button>}
+      <InstallButton />
       <FontSizeSwitch />
       <button onClick={() => { setPassword(''); setConfirm(''); setError(''); setChanging(true); }}>비밀번호 변경</button>
       <button onClick={signOut}>로그아웃</button>

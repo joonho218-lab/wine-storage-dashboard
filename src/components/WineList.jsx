@@ -157,7 +157,7 @@ export function GroupTable({ groups, onOpen, selectedKey, selectedRowId, sortBy,
                     selected ? 'bg-wine/10 shadow-[inset_3px_0_0_#c0364f]' : 'hover:bg-slate-850/70'
                   }`}
                 >
-                  <td className="px-3 py-2 align-middle max-w-[320px]">
+                  <td className="px-3 py-2 touch:py-3.5 align-middle max-w-[320px]">
                     <div className="flex items-center gap-2.5">
                       <PhotoThumb group={g} small />
                       <div className="min-w-0">
@@ -166,16 +166,16 @@ export function GroupTable({ groups, onOpen, selectedKey, selectedRowId, sortBy,
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-2 text-slate-300 whitespace-nowrap">
+                  <td className="px-3 py-2 touch:py-3.5 text-slate-300 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5">
                       <Flag country={g.country} />
                       {g.country}
                     </span>
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-[length:calc(12.5px*var(--fs,1))]">
+                  <td className="px-3 py-2 touch:py-3.5 whitespace-nowrap text-[length:calc(12.5px*var(--fs,1))]">
                     <RackText group={g} />
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-2 touch:py-3.5">
                     <div className="flex flex-wrap gap-1 max-w-[340px]">
                       {g.rows.map((r) => (
                         <VintageChip

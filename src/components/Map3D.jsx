@@ -192,14 +192,14 @@ export default function Map3D({ units, W, D, focus, matchIds, onOpenRow, hint = 
   };
 
   const pickedSum = picked ? sumQty(picked.entries) : null;
-  const btn = 'w-8 h-8 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-200 text-[length:calc(13px*var(--fs,1))] hover:border-slate-500';
+  const btn = 'w-8 h-8 touch:w-11 touch:h-11 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-200 text-[length:calc(13px*var(--fs,1))] hover:border-slate-500';
 
   return (
     <div className="min-w-0">
       <div className="flex gap-1 mb-2 overflow-x-auto pb-0.5" role="group" aria-label="구역으로 확대">
         {FOCUS.map(([name, ids]) => (
           <button key={name} type="button" onClick={() => chooseFocus(name, ids)} aria-pressed={focusId === name}
-            className={`shrink-0 px-2.5 py-1 rounded-lg border text-[length:calc(11.5px*var(--fs,1))] ${focusId === name ? 'border-wine bg-wine/20 text-white' : 'border-slate-750 text-slate-300 hover:border-slate-500'}`}>
+            className={`shrink-0 px-2.5 py-1 touch:py-2 rounded-lg border text-[length:calc(11.5px*var(--fs,1))] ${focusId === name ? 'border-wine bg-wine/20 text-white' : 'border-slate-750 text-slate-300 hover:border-slate-500'}`}>
             {name}
           </button>
         ))}

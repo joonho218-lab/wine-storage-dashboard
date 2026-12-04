@@ -34,6 +34,10 @@ export default {
           dark: '#2a1d07',
         },
       },
+      // 손가락으로 쓰는 기기(태블릿 · 휴대폰)에서만 적용: touch:py-3 처럼
+      screens: {
+        touch: { raw: '(pointer: coarse)' },
+      },
       // 글씨 크기: --fs(화면 위 '글씨' 버튼으로 바꿔요) 배율을 곱해요
       fontSize: {
         xs: ['calc(0.75rem * var(--fs, 1))', { lineHeight: 'calc(1rem * var(--fs, 1))' }],

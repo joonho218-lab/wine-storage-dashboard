@@ -1568,7 +1568,7 @@ export default function App({ member }) {
     />
   ) : null;
 
-  const navItem = 'w-full h-10 rounded-xl flex items-center gap-2.5 px-3 text-[length:calc(13.5px*var(--fs,1))] text-slate-300 hover:bg-slate-850 hover:text-slate-100 transition';
+  const navItem = 'w-full h-10 touch:h-12 rounded-xl flex items-center gap-2.5 px-3 text-[length:calc(13.5px*var(--fs,1))] text-slate-300 hover:bg-slate-850 hover:text-slate-100 transition';
   const badge = 'ml-auto text-[length:calc(11px*var(--fs,1))] rounded-full px-2 leading-[18px] tabular';
 
   const kpis = [

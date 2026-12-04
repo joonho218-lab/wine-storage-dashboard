@@ -6,6 +6,15 @@
 :root { --fs: 1.1; }
 body { font-size: calc(16px * var(--fs, 1)); }
 
+/* 터치: 두 번 눌러 확대되는 지연 없애기 */
+html { touch-action: manipulation; }
+/* 터치 기기: 입력칸 글씨가 16px보다 작으면 아이폰·아이패드가 화면을 확대해서, 최소 16px */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: max(16px, 1em); }
+  /* 작은 전환 버튼(평면/3D, 글씨, 구역 등)을 손가락으로 누르기 쉽게 */
+  [role='group'] > button { min-height: 34px; }
+}
+
 html, body {
   background-color: #0f0d10;
   color-scheme: dark;
