@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { WALL_RACKS, CENTER_RACKS, CENTER_GROUP, heatColor, rackLabel } from '../lib/wine';
 import Warehouse3D from './Warehouse3D';
+import FitText from './FitText';
 
 // 랙 맵: 병 수에 따라 색이 진해지는 히트맵. 칸을 누르면 목록이 그 랙으로 필터됩니다.
 // mode: 'qty' = 병 수, 'photo' = 사진 없는 와인 수 (진할수록 사진이 더 필요)
@@ -43,7 +44,8 @@ export default function RackMap({ rackCountMap, rackNoPhotoMap = {}, photoCounts
           <button type="button" onClick={() => setMode('qty')} aria-pressed={!photoMode} className={`px-2 py-0.5 rounded-md ${!photoMode ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>병 수</button>
           <button type="button" onClick={() => setMode('photo')} aria-pressed={photoMode} className={`px-2 py-0.5 rounded-md ${photoMode ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>사진 없는 와인</button>
         </div>}
-        <p className={`text-[length:calc(11px*var(--fs,1))] lg:text-xs truncate ${selectedRack === '전체' ? 'text-slate-400' : 'text-gold'}`}>{selectedText}</p>
+        {/* 안내 문구는 휴대폰에선 너무 작아지니 숨기고, 랙을 골랐을 때만 보여요 */}
+        <FitText min={0.8} className={`text-[length:calc(11px*var(--fs,1))] lg:text-xs ${selectedRack === '전체' ? 'text-slate-400 hidden sm:block' : 'text-gold'}`}>{selectedText}</FitText>
         {selectedRack !== '전체' ? (
           <button
             type="button"

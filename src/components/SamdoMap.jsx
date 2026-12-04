@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Samdo3D from './Samdo3D';
+import FitText from './FitText';
 import {
   SAMDO_UNSORTED, samdoSection, parseShelfPlaces, parseCellarPlaces,
   photoStatus, photoNumbers, needsLocationCheck, sumPlaced,
@@ -260,7 +261,7 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
       ) : (
         <>
       {/* 구역 요약 · 누르면 펼치기/접기 */}
-      <div className="grid grid-cols-3 lg:grid-cols-6 gap-1.5 mb-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 mb-2.5">
         {SECTIONS.map((k) => {
           const rows = bySection.get(k) || [];
           const open = openSet.has(k);
@@ -275,8 +276,8 @@ export default function SamdoMap({ stock, selectedRack, onSelect, onOpenRow, onB
               className={`rounded-xl border px-2.5 py-2 text-left transition ${open ? 'border-wine/60 bg-wine/10' : 'border-slate-750 bg-slate-950/50 hover:border-slate-600'}`}
             >
               <span className="flex items-center justify-between gap-1">
-                <span className="text-[length:calc(12.5px*var(--fs,1))] font-semibold text-slate-100 truncate">{k}</span>
-                <span className="hidden sm:inline text-[length:calc(10.5px*var(--fs,1))] text-slate-400 shrink-0">{open ? '접기' : '펼치기'}</span>
+                <FitText min={0.6} className="text-[length:calc(12.5px*var(--fs,1))] font-semibold text-slate-100">{k}</FitText>
+                <span className="text-[length:calc(10px*var(--fs,1))] text-slate-400 shrink-0" aria-hidden="true">{open ? '▴' : '▾'}</span>
               </span>
               <span className="block text-[length:calc(11px*var(--fs,1))] text-slate-400 tabular">{rows.length}종 · {rows.reduce((t, r) => t + (r.currentQty || 0), 0)}병</span>
               <span className="mt-0.5 flex items-center gap-1.5 text-[length:calc(10.5px*var(--fs,1))] text-slate-400 tabular">
