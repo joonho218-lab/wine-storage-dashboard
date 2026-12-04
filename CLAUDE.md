@@ -22,13 +22,15 @@ https://wine-storage-dashboard.vercel.app/
     - Edge Functions (supabase/functions/):
         - wine-team-account — 팀원 추가/삭제/비번 재설정 (관리자)
         - wine-label-scan — 라벨·목록 사진 인식 (Claude API, 비밀값 ANTHROPIC_API_KEY, 모델 claude-sonnet-5-5)
-    - DB 변경 SQL은 database/에 파일로 두고, 사용자가 Supabase SQL 편집기에서 실행해요.
+    - DB 변경 SQL은 database/에 파일로 두고 적용해요 (사용자가 Claude에게 직접 실행을 맡겼어요 — Supabase MCP apply_migration).
+    - 백업: wine_backups(+wine_backup_images, 사진은 한 번만 저장) · 매주 월 03:00 KST pg_cron 자동 · 엑셀 올리기 직전 자동 · 관리자 화면 '백업 · 복원' (database/wine-backups.sql)
 
 주요 동작 (어디를 보면 되는지)
 - src/App.jsx — 거의 모든 화면·상태. 큼(2,400줄+). 고칠 때 관련 부분만 찾아서.
 - 보관 장소 탭: DB 칸 없이 보관위치(rack) 값으로 구분 — src/lib/wine.js의 FLOORS, floorOf()
     - 4층… → 4층 식당 셀러, 삼도빌딩 / 삼도빌딩 … → 삼도빌딩, 나머지(기존 삼도빌딩박스 포함) → 2층
-    - 엑셀 올리기(동기화)는 지금 탭 와인끼리만, 초기화는 2층만 — 다른 장소 데이터를 지우지 않게 꼭 유지
+    - 엑셀 올리기(동기화)는 지금 탭 와인끼리만(삼도빌딩↔재고없음은 같은 건물로 짝 맞춤) — 다른 장소 데이터를 지우지 않게 꼭 유지
+    - '기본 엑셀로 초기화'와 public/wine_data.xlsx는 없앴어요 (재고 엑셀이 공개돼 있었음). 되돌리기는 백업 · 복원으로.
 - 검색: src/lib/search.js — 표기 변형(샤또/샤토, 된소리·모음, 악센트)과 근사 일치
 - 와인 종류 추정: src/lib/wineType.js (이름 규칙)
 - 점검 필요: src/lib/checks.js + src/components/CheckPanel.jsx
@@ -47,4 +49,4 @@ npm run build    # 올리기 전에 꼭 통과 확인
 주의
 - lucide-react 아이콘은 이미 쓰는 것 위주로 (없는 이름이면 빌드는 되는데 화면이 깨져요).
 - Tailwind 3 — grid-cols-14 같은 없는 클래스는 grid-cols-[repeat(14,minmax(0,1fr))]처럼.
-- 저장소가 공개(public) 예요. 재고 데이터·키를 저장소 파일로 넣지 않기.
+- 저장소를 비공개로 바꾸는 중이에요(사용자가 GitHub 설정에서). 비공개여도 재고 데이터·키는 저장소 파일로 넣지 않기.
