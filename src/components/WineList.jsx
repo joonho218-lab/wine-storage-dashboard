@@ -1,3 +1,4 @@
+import FitText from './FitText';
 import { rackLabel, COUNTRY_FLAG } from '../lib/wine';
 import { SortIcon } from './icons';
 import { photoNumbers } from '../lib/samdoMap';
@@ -82,8 +83,8 @@ export function GroupCards({ groups, onOpen, selectedKey, selectedRowId }) {
           <div className="flex items-start gap-2">
             <PhotoThumb group={g} />
             <div className="min-w-0 flex-1">
-              <div className="text-[length:calc(14.5px*var(--fs,1))] font-semibold text-slate-100 leading-snug tracking-tight">{g.name}</div>
-              {g.englishName && <div className="text-[length:calc(12.5px*var(--fs,1))] italic font-serif text-slate-400 truncate">{g.englishName}</div>}
+              <FitText grow={false} min={0.78} className="text-[length:calc(14.5px*var(--fs,1))] font-semibold text-slate-100 leading-snug tracking-tight">{g.name}</FitText>
+              {g.englishName && <FitText grow={false} min={0.82} className="text-[length:calc(12.5px*var(--fs,1))] italic font-serif text-slate-400">{g.englishName}</FitText>}
             </div>
             <div className="text-right leading-none shrink-0 pl-1">
               <div className={`text-lg font-bold tabular ${g.hasError ? 'text-red-400' : g.totalQty <= 0 ? 'text-red-300' : 'text-slate-100'}`}>{g.totalQty}</div>
@@ -157,12 +158,12 @@ export function GroupTable({ groups, onOpen, selectedKey, selectedRowId, sortBy,
                     selected ? 'bg-wine/10 shadow-[inset_3px_0_0_#c0364f]' : 'hover:bg-slate-850/70'
                   }`}
                 >
-                  <td className="px-3 py-2 touch:py-3.5 align-middle max-w-[320px]">
+                  <td className="px-3 py-2 touch:py-3.5 align-middle max-w-[calc(360px*var(--fs,1))]">
                     <div className="flex items-center gap-2.5">
                       <PhotoThumb group={g} small />
-                      <div className="min-w-0">
-                        <div className="font-semibold text-slate-100 truncate">{g.name}</div>
-                        <div className="text-[length:calc(12px*var(--fs,1))] italic font-serif text-slate-400 truncate">{g.englishName || '—'}</div>
+                      <div className="min-w-0 flex-1">
+                        <FitText grow={false} min={0.8} className="font-semibold text-slate-100">{g.name}</FitText>
+                        <FitText grow={false} min={0.82} className="text-[length:calc(12px*var(--fs,1))] italic font-serif text-slate-400">{g.englishName || '—'}</FitText>
                       </div>
                     </div>
                   </td>

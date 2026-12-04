@@ -18,6 +18,7 @@ import SyncReview from './components/SyncReview';
 import CheckPanel from './components/CheckPanel';
 import BulkAdd from './components/BulkAdd';
 import TemplateImport from './components/TemplateImport';
+import FitText from './components/FitText';
 import EnglishBulkEdit from './components/EnglishBulkEdit';
 import { scanWinePhotos, matchExisting, MAX_SCAN_PHOTOS } from './lib/labelScan';
 import { findIssues } from './lib/checks';
@@ -1569,7 +1570,7 @@ export default function App({ member }) {
   ) : null;
 
   const navItem = 'w-full h-10 touch:h-12 rounded-xl flex items-center gap-2.5 px-3 text-[length:calc(13.5px*var(--fs,1))] text-slate-300 hover:bg-slate-850 hover:text-slate-100 transition';
-  const badge = 'ml-auto text-[length:calc(11px*var(--fs,1))] rounded-full px-2 leading-[18px] tabular';
+  const badge = 'ml-auto shrink-0 text-[length:calc(11px*var(--fs,1))] rounded-full px-2 leading-[calc(18px*var(--fs,1))] tabular';
 
   const kpis = [
     {
@@ -1584,7 +1585,7 @@ export default function App({ member }) {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans lg:grid lg:grid-cols-[216px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,1fr)_400px]">
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans lg:grid lg:grid-cols-[calc(240px*var(--fs,1))_minmax(0,1fr)] xl:grid-cols-[calc(240px*var(--fs,1))_minmax(0,1fr)_400px]">
       {loadError && <div role="alert" className="fixed z-50 top-12 left-4 right-4 bg-red-950 text-red-200 p-4 rounded-xl">{loadError}</div>}
       <input ref={fileInputRef} type="file" accept=".xlsx, .xls" onChange={handleFileUpload} className="hidden" />
 
@@ -1595,7 +1596,7 @@ export default function App({ member }) {
             <Wine className="w-[18px] h-[18px]" />
           </div>
           <div className="min-w-0">
-            <div className="text-[length:calc(15px*var(--fs,1))] font-bold leading-tight">{floorLabel(floor)}</div>
+            <FitText grow={false} min={0.75} className="text-[length:calc(15px*var(--fs,1))] font-bold leading-tight">{floorLabel(floor)}</FitText>
             <div className="text-[length:calc(11.5px*var(--fs,1))] text-slate-400">서울석유</div>
           </div>
         </div>
@@ -1610,7 +1611,7 @@ export default function App({ member }) {
               onClick={() => switchFloor(f.id)}
               className={`${navItem} ${floor === f.id ? 'bg-wine/20 text-white font-semibold ring-1 ring-wine/50' : ''}`}
             >
-              <Wine className="w-[17px] h-[17px]" /> {f.label}
+              <Wine className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>{f.label}</FitText>
               <span className={`${badge} ${floor === f.id ? 'bg-wine/40 text-rose-100' : 'bg-slate-800 text-slate-400'}`}>{floorCounts[f.id].toLocaleString()}</span>
             </button>
           ))}
@@ -1618,20 +1619,20 @@ export default function App({ member }) {
 
         <nav className="flex flex-col gap-0.5" aria-label="메뉴">
           <button type="button" className={`${navItem} bg-slate-850 text-slate-100 font-semibold`} onClick={() => { setStatusFilter('전체'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-            <ListIcon className="w-[17px] h-[17px]" /> 재고 목록
+            <ListIcon className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>재고 목록</FitText>
             <span className={`${badge} bg-slate-800 text-slate-400`}>{stats.wineCount}</span>
           </button>
           {(floor === '2F' || floor === 'SD') && (
             <button type="button" className={navItem} onClick={() => scrollToId('rack-map')}>
-              <Grid3X3 className="w-[17px] h-[17px]" /> 랙 맵
+              <Grid3X3 className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>랙 맵</FitText>
             </button>
           )}
           <button type="button" className={navItem} onClick={() => setShowLogModal(true)}>
-            <History className="w-[17px] h-[17px]" /> 입출고 이력
+            <History className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>입출고 이력</FitText>
             {floorLogs.length > 0 && <span className={`${badge} bg-amber-500 text-gold-dark font-bold`}>{floorLogs.length}</span>}
           </button>
           <button type="button" className={navItem} onClick={() => setShowCheckPanel(true)}>
-            <AlertTriangle className="w-[17px] h-[17px]" /> 점검 필요
+            <AlertTriangle className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>점검 필요</FitText>
             {stats.checkCount > 0 && <span className={`${badge} bg-red-400 text-red-950 font-bold`}>{stats.checkCount}</span>}
           </button>
         </nav>
@@ -1639,22 +1640,22 @@ export default function App({ member }) {
         <div className="text-[length:calc(11px*var(--fs,1))] text-slate-500 px-3 pt-6 pb-1.5">데이터 관리</div>
         <nav className="flex flex-col gap-0.5" aria-label="데이터 관리">
           <button type="button" className={navItem} onClick={() => setShowAddModal(true)}>
-            <Plus className="w-[17px] h-[17px]" /> 와인 추가
+            <Plus className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>와인 추가</FitText>
           </button>
           <button type="button" className={navItem} onClick={() => setShowTemplateImport(true)}>
-            <FileSpreadsheet className="w-[17px] h-[17px]" /> 엑셀 양식으로 등록
+            <FileSpreadsheet className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>엑셀 양식으로 등록</FitText>
           </button>
           <button type="button" className={navItem} onClick={handleDownloadExcel}>
-            <Download className="w-[17px] h-[17px]" /> 엑셀 다운로드
+            <Download className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>엑셀 다운로드</FitText>
           </button>
           <button type="button" className={navItem} onClick={() => isAdmin ? fileInputRef.current?.click() : alert('엑셀 일괄 변경은 관리자만 할 수 있어요.')}>
-            <Upload className="w-[17px] h-[17px]" /> 새 엑셀 올리기
+            <Upload className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>새 엑셀 올리기</FitText>
           </button>
           <button type="button" className={navItem} onClick={openEnglishBulk}>
-            <Edit3 className="w-[17px] h-[17px]" /> 영문명 한꺼번에 고치기
+            <Edit3 className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>영문명 한꺼번에 고치기</FitText>
           </button>
           <button type="button" className={navItem} onClick={() => setShowPhotoBulk(true)}>
-            <Camera className="w-[17px] h-[17px]" /> 사진 한꺼번에 붙이기
+            <Camera className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>사진 한꺼번에 붙이기</FitText>
           </button>
         </nav>
         {floor === '2F' && <button
@@ -1702,7 +1703,7 @@ export default function App({ member }) {
                 onClick={() => switchFloor(f.id)}
                 className={`h-11 min-w-0 px-1 rounded-lg text-[length:calc(12.5px*var(--fs,1))] font-semibold flex flex-col items-center justify-center leading-tight transition ${floor === f.id ? 'bg-wine text-white shadow' : 'text-slate-400'}`}
               >
-                <span className="truncate max-w-full">{f.short}</span>
+                <FitText grow={false} min={0.7} className="w-full text-center">{f.short}</FitText>
                 <span className={`text-[length:calc(10.5px*var(--fs,1))] font-normal tabular ${floor === f.id ? 'text-rose-100' : 'text-slate-500'}`}>{floorCounts[f.id].toLocaleString()}병</span>
               </button>
             ))}
