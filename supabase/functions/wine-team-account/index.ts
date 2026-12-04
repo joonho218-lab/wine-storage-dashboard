@@ -11,6 +11,16 @@ function loginEmail(name: string) {
   return `u-${encoded}@wine-team.invalid`;
 }
 const tempPassword = () => crypto.randomUUID().replaceAll('-', '').slice(0, 18) + 'Aa!';
+// 관리자가 비밀번호를 직접 정했으면 그 값(8~128자), 아니면 자동으로 만들어요.
+//  · must_change: 첫 로그인 때 본인 비밀번호로 바꾸게 할지 (보내지 않으면 바꾸게 해요)
+type Picked = { password: string; custom: boolean; mustChange: boolean; error?: undefined } | { error: Response; password?: undefined; custom?: undefined; mustChange?: undefined };
+function pickPassword(body: Record<string, unknown>): Picked {
+  const custom = body.password;
+  const mustChange = body.must_change !== false;
+  if (custom === undefined || custom === null || custom === '') return { password: tempPassword(), custom: false, mustChange: true };
+  if (typeof custom !== 'string' || custom.length < 8 || custom.length > 128) return { error: json({ error: '비밀번호를 8~128자로 정해 주세요.' }, 400) };
+  return { password: custom, custom: true, mustChange };
+}
 const BANNED = '876000h'; // 약 100년: 삭제한 계정은 로그인 자체를 막아요.
 
 Deno.serve(async req => {
@@ -54,12 +64,17 @@ Deno.serve(async req => {
       const { person, error } = await target(body.user_id);
       if (error) return error;
       if (!person.active) return json({ error: '삭제된 계정이에요. 먼저 다시 사용으로 바꿔 주세요.' }, 400);
-      const password = tempPassword();
+      const pick = pickPassword(body);
+      if (pick.error) return pick.error;
+      const { password, custom, mustChange } = pick;
+      // 먼저 기존 로그인을 끊고(바로 적용) 비밀번호를 바꿔요
       const { error: lockError } = await admin.from('team_members').update({ needs_password_change: true, session_valid_after: new Date().toISOString() }).eq('user_id', person.user_id);
       if (lockError) return json({ error: '계정을 재설정하지 못했어요.' }, 500);
       const { error: pwError } = await admin.auth.admin.updateUserById(person.user_id, { password });
-      if (pwError) return json({ error: '비밀번호를 재설정하지 못했어요. 다시 시도해 주세요.' }, 500);
-      return json({ ok: true, name: person.display_name, password });
+      if (pwError) return json({ error: custom ? '이 비밀번호로는 바꾸지 못했어요. 다른 비밀번호를 정해 주세요.' : '비밀번호를 재설정하지 못했어요. 다시 시도해 주세요.' }, 400);
+      if (!mustChange) await admin.from('team_members').update({ needs_password_change: false }).eq('user_id', person.user_id);
+      // 직접 정한 비밀번호는 되돌려 보내지 않아요 (화면이 이미 알고 있어요)
+      return json({ ok: true, name: person.display_name, password: custom ? undefined : password, must_change: mustChange });
     }
 
     if (body.action === 'create-member') {
@@ -69,7 +84,9 @@ Deno.serve(async req => {
       if (!email) return json({ error: '이름을 1~10자로 입력해 주세요.' }, 400);
       const { data: same } = await admin.from('team_members').select('active').eq('display_name', name).maybeSingle();
       if (same) return json({ error: same.active ? '이미 등록된 이름이에요. 같은 이름이 있으면 뒤에 구분을 붙여 주세요 (예: 김민수B).' : '삭제된 계정에 같은 이름이 있어요. 아래 "삭제된 계정"에서 다시 사용으로 바꿔 주세요.' }, 409);
-      const password = tempPassword();
+      const pick = pickPassword(body);
+      if (pick.error) return pick.error;
+      const { password, custom, mustChange } = pick;
       // 예전에 만들다 실패해 팀원 정보 없이 남은 로그인 계정이 있으면 그 계정을 이어서 씁니다.
       const { data: list, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
       if (listError) return json({ error: '계정 목록을 확인하지 못했어요. 다시 시도해 주세요.' }, 500);
@@ -80,20 +97,20 @@ Deno.serve(async req => {
         const { data: linked } = await admin.from('team_members').select('user_id').eq('user_id', orphan.id).maybeSingle();
         if (linked) return json({ error: '이미 등록된 계정이에요. 새로고침해 주세요.' }, 409);
         const { error } = await admin.auth.admin.updateUserById(orphan.id, { password, ban_duration: 'none' });
-        if (error) return json({ error: '계정을 만들지 못했어요. 다시 시도해 주세요.' }, 500);
+        if (error) return json({ error: custom ? '이 비밀번호로는 만들지 못했어요. 다른 비밀번호를 정해 주세요.' : '계정을 만들지 못했어요. 다시 시도해 주세요.' }, custom ? 400 : 500);
         userId = orphan.id;
       } else {
         const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-        if (error || !data.user) return json({ error: '계정을 만들지 못했어요. 다시 시도해 주세요.' }, 500);
+        if (error || !data.user) return json({ error: custom ? '이 비밀번호로는 만들지 못했어요. 다른 비밀번호를 정해 주세요.' : '계정을 만들지 못했어요. 다시 시도해 주세요.' }, custom ? 400 : 500);
         userId = data.user.id;
         created = true;
       }
-      const { error: insertError } = await admin.from('team_members').insert({ user_id: userId, display_name: name, role, needs_password_change: true, session_valid_after: new Date().toISOString() });
+      const { error: insertError } = await admin.from('team_members').insert({ user_id: userId, display_name: name, role, needs_password_change: mustChange, session_valid_after: new Date().toISOString() });
       if (insertError) {
         if (created) await admin.auth.admin.deleteUser(userId);
         return json({ error: '팀원 정보를 저장하지 못했어요. 다시 시도해 주세요.' }, 500);
       }
-      return json({ ok: true, name, password });
+      return json({ ok: true, name, password: custom ? undefined : password, must_change: mustChange });
     }
 
     if (body.action === 'deactivate-member') {
@@ -112,12 +129,14 @@ Deno.serve(async req => {
       const { person, error } = await target(body.user_id);
       if (error) return error;
       if (person.active) return json({ error: '이미 사용 중인 계정이에요.' }, 400);
-      const password = tempPassword();
+      const pick = pickPassword(body);
+      if (pick.error) return pick.error;
+      const { password, custom, mustChange } = pick;
       const { error: authUpdate } = await admin.auth.admin.updateUserById(person.user_id, { password, ban_duration: 'none' });
-      if (authUpdate) return json({ error: '계정을 다시 열지 못했어요. 다시 시도해 주세요.' }, 500);
-      const { error: onError } = await admin.from('team_members').update({ active: true, needs_password_change: true, session_valid_after: new Date().toISOString() }).eq('user_id', person.user_id);
+      if (authUpdate) return json({ error: custom ? '이 비밀번호로는 바꾸지 못했어요. 다른 비밀번호를 정해 주세요.' : '계정을 다시 열지 못했어요. 다시 시도해 주세요.' }, custom ? 400 : 500);
+      const { error: onError } = await admin.from('team_members').update({ active: true, needs_password_change: mustChange, session_valid_after: new Date().toISOString() }).eq('user_id', person.user_id);
       if (onError) return json({ error: '계정을 다시 열지 못했어요. 다시 시도해 주세요.' }, 500);
-      return json({ ok: true, name: person.display_name, password });
+      return json({ ok: true, name: person.display_name, password: custom ? undefined : password, must_change: mustChange });
     }
 
     if (body.action === 'set-role') {
