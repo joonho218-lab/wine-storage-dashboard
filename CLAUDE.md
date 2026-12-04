@@ -40,7 +40,7 @@ https://wine-storage-dashboard.vercel.app/
 - 박스 칸: wines.boxes = [{place, box, qty}] (database/wine-boxes.sql). 계산은 src/lib/boxes.js — 입출고 창의 박스 칩 · 옮기기 · 박스 고치기
 - 재고 실사: src/lib/stocktake.js(칸 나누기 · 차이 계산) + src/components/StockTake.jsx — 센 값은 기기 localStorage, 반영 전 자동 백업, 이력 사유 '재고 실사'
 - 박스 QR 라벨: src/components/BoxLabels.jsx (qrcode, A4 21칸 63.5×38.1mm). QR 주소 ?box=번호&f=장소 → App이 그 탭 + '박스 번호' 검색으로 열어요
-- 7층 셀러 3D: src/lib/cellar7.js + src/components/Cellar7Map.jsx — 셀러 두 대(보관위치 '7층 와인셀러' · '7층 회의실 셀러'), 선반은 박스 칸의 층 칸 '3단'(위에서부터 1단). 누르면 다가가서 유리문이 열려요
+- 7층 셀러 3D: src/lib/cellar7.js + src/components/Cellar7Map.jsx — 탕비실 셀러('7층 와인셀러(탕비실)', 선반 정보 없음 → 병을 차례로 채워 그림만) · 회의실 셀러('7층 와인셀러(회의실,N층)', 맨 아래가 1층 = MEETING_BOTTOM_UP). 박스 칸의 층 칸이 있으면 그걸 먼저. 누르면 다가가서 유리문이 열려요
 - 계산 시험: node tests/stocktake.test.mjs · node tests/cellar7.test.mjs (가짜 데이터만)
 - 엑셀 다운로드: src/lib/exportExcel.js (ExcelJS를 CDN에서 불러와 스타일 적용, 실패하면 기본 엑셀)
     - '와인재고현황' 시트 앞 11칸은 '새 엑셀 올리기'가 읽는 형식이라 순서·이름을 바꾸면 안 돼요.
