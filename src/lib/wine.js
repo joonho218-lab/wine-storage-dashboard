@@ -151,6 +151,8 @@ export function vivinoSearchUrl(item) {
 export const FLOOR4_RACK = '4층 셀러';
 export const FLOOR5_RACK = '5층 와인셀러';
 export const FLOOR7_RACK = '7층 와인셀러';
+// 7층 회의실 안 큰 셀러 (7층 탭에 같이 보여요)
+export const FLOOR7_MEETING_RACK = '7층 회의실 셀러';
 export const SAMDO_RACK = '삼도빌딩';
 // 삼도빌딩 정리표에 없거나 위치가 비어 있던 와인 (재고가 없을 수 있어 따로 모아 둬요)
 export const SAMDO_OUT_RACK = '삼도빌딩 재고없음';

@@ -9,6 +9,7 @@ import {
   Edit3, MapPin, AlertCircle, AlertTriangle, FileSpreadsheet, ClipboardCheck, QrCode, Package
 } from 'lucide-react';
 import RackMap from './components/RackMap';
+import Cellar7Map from './components/Cellar7Map';
 import SamdoMap from './components/SamdoMap';
 import PhotoBulkAttach from './components/PhotoBulkAttach';
 import RecordPanel from './components/RecordPanel';
@@ -34,7 +35,7 @@ import { MoreIcon, InOutIcon, ListIcon } from './components/icons';
 import {
   WALL_RACKS, CENTER_RACKS, rackMatches, rackLabel, vintageNumber,
   buildGroups, sortGroups, groupKeyOf,
-  FLOORS, FLOOR_IDS, FLOOR4_RACK, FLOOR5_RACK, FLOOR7_RACK, SAMDO_RACK, SAMDO_OUT_RACK, floorOf, floorLabel, floorRack, sameSite,
+  FLOORS, FLOOR_IDS, FLOOR4_RACK, FLOOR5_RACK, FLOOR7_RACK, FLOOR7_MEETING_RACK, SAMDO_RACK, SAMDO_OUT_RACK, floorOf, floorLabel, floorRack, sameSite,
 } from './lib/wine';
 
 function useMediaQuery(query) {
@@ -52,7 +53,7 @@ function useMediaQuery(query) {
 const COMMON_RACKS = [
   ...Array.from({ length: 27 }, (_, i) => `${i + 1}번랙`),
   '중앙랙(1번줄)', '중앙랙(2번줄)', '중앙랙(3번줄)', '중앙랙(4번줄)', '중앙랙(5번줄)', '중앙랙(6번줄)',
-  '1번랙(천장)', '4,7번랙(천장)', '샴페인박스(1)', '샴페인박스(2)', '나라셀러박스', '삼도빌딩박스', FLOOR4_RACK, FLOOR5_RACK, FLOOR7_RACK, SAMDO_RACK, '직접입력'
+  '1번랙(천장)', '4,7번랙(천장)', '샴페인박스(1)', '샴페인박스(2)', '나라셀러박스', '삼도빌딩박스', FLOOR4_RACK, FLOOR5_RACK, FLOOR7_RACK, FLOOR7_MEETING_RACK, SAMDO_RACK, '직접입력'
 ];
 // 4층 탭에서는 4층 셀러를 맨 앞에 보여줘요
 // 2층 밖 장소 탭에서는 그 장소 위치를 맨 앞에 보여줘요
@@ -61,6 +62,7 @@ const SAMDO_RACKS = [SAMDO_RACK, ...['USA1', 'USA2', '중앙셀러', 'ITALY', 'F
 const racksFor = (floor) => floor === '2F' ? COMMON_RACKS
   : floor === 'SD' ? [...SAMDO_RACKS, SAMDO_OUT_RACK, ...COMMON_RACKS.filter(r => !SAMDO_RACKS.includes(r))]
   : floor === 'SDX' ? [SAMDO_OUT_RACK, ...SAMDO_RACKS, ...COMMON_RACKS.filter(r => !SAMDO_RACKS.includes(r))]
+  : floor === '7F' ? [FLOOR7_RACK, FLOOR7_MEETING_RACK, ...COMMON_RACKS.filter(r => r !== FLOOR7_RACK && r !== FLOOR7_MEETING_RACK)]
   : [floorRack(floor), ...COMMON_RACKS.filter(r => r !== floorRack(floor))];
 
 const MASTER_WINE_DICTIONARY = {
@@ -1659,7 +1661,7 @@ export default function App({ member }) {
   // 옮기기에서 고를 보관위치: 지금 장소(같은 건물) 먼저, 그다음 모든 위치
   const moveRacks = (() => {
     const used = [...new Set(stockData.map(w => w.rack).filter(Boolean))];
-    const all = [...new Set([...racksFor(floor).filter(r => r !== '직접입력'), ...SAMDO_RACKS, SAMDO_OUT_RACK, FLOOR4_RACK, FLOOR5_RACK, FLOOR7_RACK, ...used])];
+    const all = [...new Set([...racksFor(floor).filter(r => r !== '직접입력'), ...SAMDO_RACKS, SAMDO_OUT_RACK, FLOOR4_RACK, FLOOR5_RACK, FLOOR7_RACK, FLOOR7_MEETING_RACK, ...used])];
     return [...all.filter(r => sameSite(floorOf(r), floor)), ...all.filter(r => !sameSite(floorOf(r), floor))];
   })();
 
@@ -1957,6 +1959,10 @@ export default function App({ member }) {
               matchIds={searchMatchIds}
               onOpenRow={openRow}
             />
+          )}
+
+          {floor === '7F' && (
+            <Cellar7Map stock={floorStock} matchIds={searchMatchIds} onOpenRow={openRow} />
           )}
 
           {/* 삼도빌딩 랙 맵: 구역·층·박스와 사진 유무 */}
