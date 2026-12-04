@@ -6,7 +6,7 @@ import {
   ExternalLink, Plus,
   Grid3X3, History, RotateCcw, X, Camera, RefreshCw, DatabaseBackup,
   PlusCircle, Trash2,
-  Edit3, MapPin, AlertCircle, AlertTriangle, FileSpreadsheet
+  Edit3, MapPin, AlertCircle, AlertTriangle, FileSpreadsheet, ClipboardCheck, QrCode, Package
 } from 'lucide-react';
 import RackMap from './components/RackMap';
 import SamdoMap from './components/SamdoMap';
@@ -24,8 +24,11 @@ import EnglishBulkEdit from './components/EnglishBulkEdit';
 import { scanWinePhotos, matchExisting, MAX_SCAN_PHOTOS } from './lib/labelScan';
 import { findIssues } from './lib/checks';
 import { prepareQuery, matchesQuery, searchKey, boxTokens, boxQuery } from './lib/search';
-import { boxesOf, hasBoxes, legacyBoxes, addToSpot, boxLabel, stripPlaceFromNote } from './lib/boxes';
+import { boxesOf, boxesWithQty, hasBoxes, legacyBoxes, addToSpot, boxLabel, stripPlaceFromNote, normBox } from './lib/boxes';
 import BoxMigrate from './components/BoxMigrate';
+import StockTake from './components/StockTake';
+import BoxLabels from './components/BoxLabels';
+import { groupByRow, expectedNow } from './lib/stocktake';
 import { downloadStyledExcel } from './lib/exportExcel';
 import { MoreIcon, InOutIcon, ListIcon } from './components/icons';
 import {
@@ -402,6 +405,8 @@ export default function App({ member }) {
   const [showPicker, setShowPicker] = useState(false);
   const [pickerTerm, setPickerTerm] = useState('');
   const [showBackups, setShowBackups] = useState(false);
+  const [stockTake, setStockTake] = useState(null); // 재고 실사 창: { filter }
+  const [showBoxLabels, setShowBoxLabels] = useState(false);
   const [showCheckPanel, setShowCheckPanel] = useState(false);
   const [acks, setAcks] = useState(() => new Map()); // 점검 확인 완료 기록 (signature → 기록)
   const [acksAvailable, setAcksAvailable] = useState(false);
@@ -658,6 +663,51 @@ export default function App({ member }) {
     await refreshRows([row.id]);
     showToast('박스 정보를 저장했어요');
     return true;
+  };
+
+  // 재고 실사 반영: 와인 줄마다 차이를 묶어 이력 한 줄로. 센 뒤에 그 칸이 바뀐 와인은 건너뛰어요.
+  const handleStockTakeApply = async (diffs) => {
+    const d0 = new Date();
+    const day = `${d0.getMonth() + 1}/${d0.getDate()}`;
+    let backupId = null;
+    const bk = await supabase.rpc('create_wine_backup', { p_reason: `재고 실사 반영 전 (${floorLabel(floor)})`, p_kind: 'manual' });
+    if (!bk.error) backupId = bk.data;
+    const skipped = []; const failed = []; const okIds = [];
+    for (const g of groupByRow(diffs)) {
+      const row = stockData.find((w) => w.id === g.rowId);
+      const title = row ? `${row.name} ${row.vintage}` : `${g.list[0].item.name} ${g.list[0].item.vintage}`;
+      if (!row || g.list.some((d) => expectedNow(row, d.spot, d.item.loose) !== d.item.expected)) { skipped.push(title); continue; }
+      const base = boxBase(row);
+      let next = base.entries;
+      let boxChanged = false;
+      for (const d of g.list) {
+        if (d.item.loose) continue;
+        next = next && addToSpot(next, d.spot, d.delta);
+        boxChanged = true;
+      }
+      if (next === null) { failed.push(`${title} (박스 병 수가 맞지 않아요)`); continue; }
+      const where = (d) => (d.spot.box || d.spot.place ? boxLabel(d.spot) : rackLabel(d.spot.rack));
+      const reason = `재고 실사 ${day} · ${g.list.map((d) => `${where(d)} ${d.item.expected}→${d.counted}`).join(', ')}`;
+      let res;
+      if (g.delta !== 0) {
+        res = boxChanged
+          ? await supabase.rpc('change_wine_quantity_boxes', { p_wine_id: row.id, p_delta: g.delta, p_reason: reason, p_expected_boxes: base.expected, p_boxes: next, p_note: base.note })
+          : await supabase.rpc('change_wine_quantity', { p_wine_id: row.id, p_delta: g.delta, p_reason: reason });
+      } else {
+        const item = { id: row.id, expected_boxes: base.expected, boxes: next };
+        if (base.note !== null) { item.expected_note = row.note || ''; item.note = base.note; }
+        res = await supabase.rpc('set_wine_boxes', { p_items: [item], p_reason: reason });
+        if (!res.error && res.data?.skipped?.length) { skipped.push(title); continue; }
+      }
+      if (res.error) {
+        if (/먼저|바꿨/.test(res.error.message || '')) skipped.push(title);
+        else failed.push(`${title} (${res.error.message || '저장 실패'})`);
+        continue;
+      }
+      okIds.push(row.id);
+    }
+    if (okIds.length) await refreshRows(okIds);
+    return { applied: okIds.length, skipped, failed, backupId };
   };
 
   const showToast = (msg) => {
@@ -1530,6 +1580,34 @@ export default function App({ member }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // 박스 QR로 열었을 때 (?box=180&f=SD): 그 장소 탭으로 가서 그 박스 와인만 보여요
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const box = p.get('box');
+    if (!box) return;
+    const f = p.get('f');
+    if (f && FLOOR_IDS.includes(f)) {
+      setFloor(f);
+      try { localStorage.setItem('wine.floor', f); } catch { /* 저장 못 해도 화면은 그대로 */ }
+    }
+    setSearchTerm(`박스 ${box}`);
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+  }, []);
+
+  // 박스 번호로 찾을 때: 그 박스에 몇 병씩 있는지 한눈에
+  const boxFocus = useMemo(() => {
+    const bq = boxQuery(searchTerm);
+    if (!bq || !bq.strict) return null;
+    const lines = [];
+    filteredData.forEach((row) => {
+      boxesWithQty(row).forEach((e) => {
+        if (normBox(e.box) === bq.token) lines.push({ row, place: e.place, qty: e.qty });
+      });
+    });
+    if (!lines.length) return null;
+    return { box: bq.raw, lines, bottles: lines.reduce((s, l) => s + (l.qty || 0), 0) };
+  }, [searchTerm, filteredData]);
+
   const openWine = (group, rowId) => setSelection({ key: group.key, rowId });
   const openRow = (row) => setSelection({ key: groupKeyOf(row), rowId: row.id });
   const closeWine = () => setSelection(null);
@@ -1684,6 +1762,12 @@ export default function App({ member }) {
           </button>
           <button type="button" className={navItem} onClick={() => setShowPhotoBulk(true)}>
             <Camera className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>사진 한꺼번에 붙이기</FitText>
+          </button>
+          <button type="button" className={navItem} onClick={() => setStockTake({ filter: '' })}>
+            <ClipboardCheck className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>재고 실사</FitText>
+          </button>
+          <button type="button" className={navItem} onClick={() => setShowBoxLabels(true)}>
+            <QrCode className="w-[17px] h-[17px] shrink-0" /> <FitText min={0.75}>박스 QR 라벨</FitText>
           </button>
         </nav>
         {isAdmin && <button
@@ -1939,6 +2023,29 @@ export default function App({ member }) {
               }
             />
 
+            {boxFocus && (
+              <div className="mb-3 rounded-2xl border border-gold/40 bg-gold/5 px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Package className="w-5 h-5 text-gold shrink-0" />
+                  <span className="text-[length:calc(15px*var(--fs,1))] font-bold text-white">박스 {boxFocus.box}</span>
+                  <span className="text-[length:calc(12.5px*var(--fs,1))] text-slate-400">{boxFocus.lines.length}종 · {boxFocus.bottles}병</span>
+                  <button type="button" onClick={() => setStockTake({ filter: `박스 ${boxFocus.box}` })} className="ml-auto h-10 px-3 rounded-xl border border-slate-600 text-[length:calc(13px*var(--fs,1))] text-slate-100 hover:bg-slate-800 flex items-center gap-1.5">
+                    <ClipboardCheck className="w-4 h-4" /> 이 박스 실사
+                  </button>
+                </div>
+                <ul className="mt-2 space-y-1 text-[length:calc(13px*var(--fs,1))]">
+                  {boxFocus.lines.map((l, i) => (
+                    <li key={`${l.row.id}-${i}`} className="flex items-baseline gap-2 min-w-0">
+                      <button type="button" onClick={() => openRow(l.row)} className="text-slate-100 truncate hover:underline text-left">{l.row.name} <span className="text-gold tabular">{l.row.vintage}</span></button>
+                      {l.place && <span className="text-slate-500 shrink-0">{l.place}</span>}
+                      <span className="ml-auto tabular text-slate-100 font-semibold shrink-0">{l.qty == null ? '병 수 모름' : `${l.qty}병`}</span>
+                      <span className="tabular text-slate-500 shrink-0">/ 전체 {l.row.currentQty}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {groups.length === 0 ? (
               <div className="rounded-2xl border border-slate-750 bg-slate-900 px-4 py-10 text-center text-sm text-slate-400">
                 조건에 맞는 와인이 없어요.
@@ -2056,6 +2163,8 @@ export default function App({ member }) {
                 { icon: Upload, label: '새 엑셀 올리기', onClick: () => isAdmin ? fileInputRef.current?.click() : alert('엑셀 일괄 변경은 관리자만 할 수 있어요.') },
                 { icon: Edit3, label: '영문명 한꺼번에 고치기', onClick: openEnglishBulk },
                 { icon: Camera, label: '사진 한꺼번에 붙이기', onClick: () => setShowPhotoBulk(true) },
+                { icon: ClipboardCheck, label: '재고 실사', onClick: () => setStockTake({ filter: '' }) },
+                { icon: QrCode, label: '박스 QR 라벨', onClick: () => setShowBoxLabels(true) },
                 { icon: History, label: '입출고 이력', onClick: () => setShowLogModal(true) },
               ].map(({ icon: Icon, label, onClick }) => (
                 <button
@@ -2150,6 +2259,17 @@ export default function App({ member }) {
       )}
 
       {showBackups && <BackupPanel supabase={supabase} XLSX={XLSX} onClose={() => setShowBackups(false)} />}
+      {stockTake && (
+        <StockTake
+          rows={floorStock}
+          floorId={floor}
+          floorName={floorLabel(floor)}
+          initialFilter={stockTake.filter}
+          onApply={handleStockTakeApply}
+          onClose={() => setStockTake(null)}
+        />
+      )}
+      {showBoxLabels && <BoxLabels rows={floorStock} floorName={floorLabel(floor)} onClose={() => setShowBoxLabels(false)} />}
       {showBoxMigrate && (
         <BoxMigrate rows={legacyBoxRows} supabase={supabase} onClose={() => setShowBoxMigrate(false)}
           onDone={async (updated, skipped) => {
